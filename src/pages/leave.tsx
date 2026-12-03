@@ -10,6 +10,8 @@ import { Select } from "@/components/base/select/select";
 import { Card, Empty, PageHeader, PersonLine, ProjectTag, Segmented, StatCard, StatusBadge } from "@/components/app/ui";
 import { MONTHS, fmtDate, toKey } from "@/data/dates";
 import { CURRENT_USER_ID, EXPENSE_CATEGORIES, HOLIDAYS, LEAVE_BALANCE, type Leave, PROJECTS, personById } from "@/data/mock";
+import { DonutChart } from "@/components/app/charts";
+import { Table } from "@/components/application/table/table";
 import { useStore } from "@/store/app-store";
 import { cx } from "@/utils/cx";
 
@@ -101,6 +103,9 @@ export const LeavePage = () => {
                         <StatCard label="Approved" value={myExp.filter((x) => x.status === "Approved").length} />
                         <StatCard label="Paid" value={myExp.filter((x) => x.status === "Paid").length} tone="success" />
                     </div>
+                    <Card title="By category, all your claims">
+                        <DonutChart unit=" EUR" centerLabel="Total" centerValue={eur(myExp.reduce((a, x) => a + x.amount * x.rate, 0))} data={EXPENSE_CATEGORIES.map((c, i) => ({ name: c, value: Math.round(myExp.filter((x) => x.category === c).reduce((a, x) => a + x.amount * x.rate, 0)), color: ["var(--color-utility-brand-600)", "var(--color-utility-blue-500)", "var(--color-utility-orange-400)", "var(--color-utility-purple-500)", "var(--color-utility-pink-400)", "var(--color-utility-neutral-400)"][i] })).filter((d) => d.value)} />
+                    </Card>
                     <Card title={`Draft for ${MONTHS[new Date().getMonth()]}`} action={<Button size="sm" isDisabled={!drafts.length} onClick={() => { setExpenseStatus(drafts.map((x) => x.id), "Sent"); setToast("Month sent to Finance"); }}>Submit month</Button>}>
                         <ExpenseTable rows={myExp} />
                     </Card>
@@ -149,28 +154,35 @@ const ExpenseTable = ({ rows, finance }: { rows: ReturnType<typeof useStore>["ex
     const { setExpenseStatus, setToast } = useStore();
     if (!rows.length) return <Empty>No expenses.</Empty>;
     return (
-        <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px] text-sm">
-                <thead className="text-left text-xs font-semibold text-tertiary"><tr>{finance && <th className="py-2">Person</th>}<th className="py-2">Date</th><th className="py-2">Description</th><th className="py-2">Project</th><th className="py-2">Amount</th><th className="py-2">EUR (ECB rate)</th><th className="py-2">Status</th><th /></tr></thead>
-                <tbody>
-                    {rows.map((x) => (
-                        <tr key={x.id} className="border-t border-secondary">
-                            {finance && <td className="py-3 text-secondary">{personById(x.personId)?.name}</td>}
-                            <td className="py-3 text-secondary">{fmtDate(x.date)}</td>
-                            <td className="py-3"><p className="font-medium text-primary">{x.description}</p><p className="text-xs text-tertiary">{x.category} · {x.receipt}</p></td>
-                            <td className="py-3"><ProjectTag id={x.projectId} /></td>
-                            <td className="py-3 text-secondary">{x.amount.toFixed(2)} {x.currency}</td>
-                            <td className="py-3 font-semibold text-primary">{eur(x.amount * x.rate)}{x.currency !== "EUR" && <span className="block text-xs font-normal text-tertiary">rate {x.rate}</span>}</td>
-                            <td className="py-3"><StatusBadge status={x.status} /></td>
-                            <td className="py-3 text-right">
-                                {finance && x.status === "Sent" && <Button size="sm" onClick={() => { setExpenseStatus([x.id], "Approved"); setToast("Approved"); }}>Approve</Button>}
-                                {finance && x.status === "Approved" && <Button size="sm" color="secondary" onClick={() => { setExpenseStatus([x.id], "Paid"); setToast("Marked paid"); }}>Mark paid</Button>}
-                            </td>
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
-        </div>
+        <Table aria-label="Expenses" size="sm">
+            <Table.Header>
+                {finance ? <Table.Head id="person" label="Person" /> : null}
+                <Table.Head id="date" label="Date" />
+                <Table.Head id="desc" label="Description" isRowHeader className="w-full" />
+                <Table.Head id="project" label="Project" />
+                <Table.Head id="amount" label="Amount" />
+                <Table.Head id="eur" label="EUR (ECB rate)" />
+                <Table.Head id="status" label="Status" />
+                <Table.Head id="act" />
+            </Table.Header>
+            <Table.Body items={rows}>
+                {(x) => (
+                    <Table.Row id={x.id}>
+                        {finance ? <Table.Cell><PersonLine id={x.personId} sub={personById(x.personId)?.country} /></Table.Cell> : null}
+                        <Table.Cell className="whitespace-nowrap">{fmtDate(x.date)}</Table.Cell>
+                        <Table.Cell><p className="font-medium text-primary">{x.description}</p><p className="text-xs text-tertiary">{x.category} · {x.receipt}</p></Table.Cell>
+                        <Table.Cell><ProjectTag id={x.projectId} /></Table.Cell>
+                        <Table.Cell className="whitespace-nowrap">{x.amount.toFixed(2)} {x.currency}</Table.Cell>
+                        <Table.Cell className="whitespace-nowrap font-semibold text-primary">{eur(x.amount * x.rate)}{x.currency !== "EUR" && <span className="block text-xs font-normal text-tertiary">rate {x.rate}</span>}</Table.Cell>
+                        <Table.Cell><StatusBadge status={x.status} /></Table.Cell>
+                        <Table.Cell className="text-right">
+                            {finance && x.status === "Sent" && <Button size="sm" onClick={() => { setExpenseStatus([x.id], "Approved"); setToast("Approved"); }}>Approve</Button>}
+                            {finance && x.status === "Approved" && <Button size="sm" color="secondary" onClick={() => { setExpenseStatus([x.id], "Paid"); setToast("Marked paid"); }}>Mark paid</Button>}
+                        </Table.Cell>
+                    </Table.Row>
+                )}
+            </Table.Body>
+        </Table>
     );
 };
 

@@ -5,8 +5,9 @@ import { useState } from "react";
 import { Check, Copy01, LayoutAlt01, XClose } from "@untitledui/icons";
 import { Dialog, Modal, ModalOverlay } from "@/components/application/modals/modal";
 import { Button } from "@/components/base/buttons/button";
+import { Table, TableCard } from "@/components/application/table/table";
 import { Select } from "@/components/base/select/select";
-import { AvatarStack, Card, ProjectTag, Segmented, StatusBadge } from "@/components/app/ui";
+import { AvatarStack, ProjectTag, Segmented, StatusBadge } from "@/components/app/ui";
 import { addDays, fmtDate, fromKey, toKey } from "@/data/dates";
 import { CURRENT_USER_ID, PEOPLE, PROJECTS, STATUSES, type Task, type TaskStatus, personById, projectById } from "@/data/mock";
 import { useStore } from "@/store/app-store";
@@ -26,13 +27,11 @@ const rights = (t: Task, isManager: boolean) => {
 type Action = "status" | "priority" | "due" | "assign";
 
 export const BulkList = ({ tasks, onOpen }: { tasks: Task[]; onOpen: (id: string) => void }) => {
-    const { todayKey, isManager, updateTask, setToast } = useStore();
+    const { todayKey, isManager, updateTask, setToast, isBlocked } = useStore();
     const [sel, setSel] = useState<string[]>([]);
     const [action, setAction] = useState<Action>("status");
     const [value, setValue] = useState<string | null>(null);
     const [result, setResult] = useState<string | null>(null);
-    const all = tasks.length > 0 && sel.length === tasks.length;
-    const toggle = (id: string) => setSel((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
 
     const options: Record<Action, { id: string; label: string }[]> = {
         status: STATUSES.map((s) => ({ id: s, label: s })),
@@ -56,6 +55,7 @@ export const BulkList = ({ tasks, onOpen }: { tasks: Task[]; onOpen: (id: string
                 continue;
             } else if (action === "priority") updateTask(t.id, { priority: value as Task["priority"] }, `Priority ${t.priority} → ${value} (bulk)`);
             else if (action === "due") {
+                if (isBlocked(t.id, "date changes")) { skipped.push(`${t.title} (work package frozen for date changes)`); continue; }
                 const due = toKey(addDays(fromKey(t.due), Number(value)));
                 updateTask(t.id, { due }, `Due date ${fmtDate(t.due)} → ${fmtDate(due)} (bulk)`);
             } else if (action === "assign") {
@@ -90,37 +90,41 @@ export const BulkList = ({ tasks, onOpen }: { tasks: Task[]; onOpen: (id: string
                     <button type="button" aria-label="Close" onClick={() => setResult(null)}><XClose className="size-4" /></button>
                 </div>
             )}
-            <Card padded={false} className="overflow-hidden">
-                <table className="w-full text-sm">
-                    <thead className="bg-secondary text-left text-xs font-semibold text-tertiary">
-                        <tr>
-                            <th className="w-10 pl-5"><input type="checkbox" aria-label="Select all" checked={all} onChange={() => setSel(all ? [] : tasks.map((t) => t.id))} className="size-4 accent-[var(--color-bg-brand-solid)]" /></th>
-                            <th className="px-3 py-3">Task</th>
-                            <th className="px-4 py-3">Project</th>
-                            <th className="px-4 py-3">Status</th>
-                            <th className="px-4 py-3">Priority</th>
-                            <th className="px-4 py-3">Due</th>
-                            <th className="px-4 py-3">RACI</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {tasks.map((t) => {
+            <TableCard.Root>
+                <TableCard.Header title="Tasks" badge={`${tasks.length}`} description="Tick tasks to change several at once. Click a row to open it." />
+                <Table
+                    aria-label="Tasks"
+                    selectionMode="multiple"
+                    selectionBehavior="toggle"
+                    selectedKeys={new Set(sel)}
+                    onSelectionChange={(keys) => setSel(keys === "all" ? tasks.map((t) => t.id) : ([...keys] as string[]))}
+                    onRowAction={(k) => onOpen(String(k))}
+                >
+                    <Table.Header>
+                        <Table.Head id="title" label="Task" isRowHeader className="w-full" />
+                        <Table.Head id="project" label="Project" />
+                        <Table.Head id="status" label="Status" />
+                        <Table.Head id="priority" label="Priority" />
+                        <Table.Head id="due" label="Due" />
+                        <Table.Head id="raci" label="RACI" />
+                    </Table.Header>
+                    <Table.Body items={tasks}>
+                        {(t) => {
                             const late = t.status !== "Done" && t.due < todayKey;
                             return (
-                                <tr key={t.id} className={cx("cursor-pointer border-t border-secondary hover:bg-primary_hover", sel.includes(t.id) && "bg-brand-primary")} onClick={() => onOpen(t.id)}>
-                                    <td className="pl-5" onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={`Select ${t.title}`} checked={sel.includes(t.id)} onChange={() => toggle(t.id)} className="size-4 accent-[var(--color-bg-brand-solid)]" /></td>
-                                    <td className="px-3 py-3 font-semibold text-primary">{t.title}{t.recurrence ? " ↻" : ""}</td>
-                                    <td className="px-4 py-3"><ProjectTag id={t.projectId} label={`${projectById(t.projectId)?.name}${t.wp ? ` · ${t.wp}` : ""}`} /></td>
-                                    <td className="px-4 py-3"><StatusBadge status={late ? "Late" : t.status} /></td>
-                                    <td className="px-4 py-3 text-secondary">{t.priority}</td>
-                                    <td className={cx("px-4 py-3", late ? "font-semibold text-error-primary" : "text-secondary")}>{fmtDate(t.due)}</td>
-                                    <td className="px-4 py-3"><AvatarStack ids={[t.accountable, ...t.responsible.filter((r) => r !== t.accountable)]} /></td>
-                                </tr>
+                                <Table.Row id={t.id} className="cursor-pointer">
+                                    <Table.Cell className="font-semibold text-primary">{t.title}{t.recurrence ? " ↻" : ""}</Table.Cell>
+                                    <Table.Cell><ProjectTag id={t.projectId} label={`${projectById(t.projectId)?.name}${t.wp ? ` · ${t.wp}` : ""}`} /></Table.Cell>
+                                    <Table.Cell><StatusBadge status={late ? "Late" : t.status} /></Table.Cell>
+                                    <Table.Cell>{t.priority}</Table.Cell>
+                                    <Table.Cell className={cx("whitespace-nowrap", late && "font-semibold text-error-primary")}>{fmtDate(t.due)}</Table.Cell>
+                                    <Table.Cell><AvatarStack ids={[t.accountable, ...t.responsible.filter((r) => r !== t.accountable)]} /></Table.Cell>
+                                </Table.Row>
                             );
-                        })}
-                    </tbody>
-                </table>
-            </Card>
+                        }}
+                    </Table.Body>
+                </Table>
+            </TableCard.Root>
         </div>
     );
 };

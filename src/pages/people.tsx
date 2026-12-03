@@ -5,8 +5,9 @@ import { Dialog, Modal, ModalOverlay } from "@/components/application/modals/mod
 import { Badge } from "@/components/base/badges/badges";
 import { Button } from "@/components/base/buttons/button";
 import { Input } from "@/components/base/input/input";
+import { Table, TableCard } from "@/components/application/table/table";
 import { Shield01 } from "@untitledui/icons";
-import { Card, PageHeader, PersonAvatar, ProjectTag, Segmented } from "@/components/app/ui";
+import { Card, PageHeader, PersonAvatar, PersonLine, ProjectTag, Segmented } from "@/components/app/ui";
 import { fmtDate, fmtMin } from "@/data/dates";
 import { CURRENT_USER_ID, PEOPLE, PROJECTS, ROLE_LABEL, personById } from "@/data/mock";
 import { useStore } from "@/store/app-store";
@@ -120,19 +121,25 @@ const AccessTab = () => {
     const [reason, setReason] = useState("");
     return (
         <div className="flex flex-col gap-6">
-            <Card title="Organisation roles" padded={false}>
-                <table className="w-full text-sm">
-                    <tbody>
-                        {PEOPLE.map((p) => (
-                            <tr key={p.id} className="border-t border-secondary first:border-0">
-                                <td className="px-5 py-3 font-semibold text-primary">{p.name}</td>
-                                <td className="px-4 py-3 text-secondary">{ROLE_LABEL[p.role]}</td>
-                                <td className="px-4 py-3 text-right"><Button size="sm" color="link-color" onClick={() => { setWho(p.id); setReason(""); }}>Change</Button></td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
-            </Card>
+            <TableCard.Root>
+                <TableCard.Header title="Organisation roles" badge={`${PEOPLE.length}`} description="Changing a role shows what changes first and needs a reason." />
+                <Table aria-label="Organisation roles">
+                    <Table.Header>
+                        <Table.Head id="person" label="Person" isRowHeader className="w-full" />
+                        <Table.Head id="role" label="Role" />
+                        <Table.Head id="act" />
+                    </Table.Header>
+                    <Table.Body items={PEOPLE}>
+                        {(p) => (
+                            <Table.Row id={p.id}>
+                                <Table.Cell><PersonLine id={p.id} sub={`${p.jobTitle} · ${p.country}`} /></Table.Cell>
+                                <Table.Cell><Badge size="sm" color={p.role === "admin" ? "brand" : "gray"}>{ROLE_LABEL[p.role]}</Badge></Table.Cell>
+                                <Table.Cell className="text-right"><Button size="sm" color="link-color" onClick={() => { setWho(p.id); setReason(""); }}>Change</Button></Table.Cell>
+                            </Table.Row>
+                        )}
+                    </Table.Body>
+                </Table>
+            </TableCard.Root>
             {who && (
                 <Card title={`Make ${personById(who)?.name} an Administrator?`}>
                     <ul className="mb-3 list-disc pl-5 text-sm text-secondary"><li>Gains company settings</li><li>Gains adding people</li><li>Keeps project roles</li></ul>

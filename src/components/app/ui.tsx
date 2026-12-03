@@ -1,6 +1,7 @@
 // Small building blocks shared by every page, composed from Untitled UI components and tokens.
 import type { FC, ReactNode } from "react";
 import { Avatar } from "@/components/base/avatar/avatar";
+import { AvatarLabelGroup } from "@/components/base/avatar/avatar-label-group";
 import { Badge } from "@/components/base/badges/badges";
 import { type Person, type Project, personById, projectById } from "@/data/mock";
 import { cx } from "@/utils/cx";
@@ -62,20 +63,13 @@ export const ProjectTag = ({ id, label }: { id: string; label?: string }) => {
 
 export const PersonAvatar = ({ id, person, size = "sm" }: { id?: string; person?: Person; size?: "xs" | "sm" | "md" | "lg" }) => {
     const p = person ?? personById(id);
-    return <Avatar size={size} initials={p?.initials ?? "?"} alt={p?.name} />;
+    return <Avatar size={size} src={p?.avatarUrl} initials={p?.initials ?? "?"} alt={p?.name} />;
 };
 
+/** Person row, using Untitled UI AvatarLabelGroup. */
 export const PersonLine = ({ id, sub }: { id: string; sub?: ReactNode }) => {
     const p = personById(id);
-    return (
-        <div className="flex min-w-0 items-center gap-3">
-            <PersonAvatar id={id} />
-            <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-primary">{p?.name}</p>
-                {sub !== undefined ? <p className="truncate text-sm text-tertiary">{sub}</p> : <p className="truncate text-sm text-tertiary">{p?.jobTitle}</p>}
-            </div>
-        </div>
-    );
+    return <AvatarLabelGroup size="md" src={p?.avatarUrl} initials={p?.initials ?? "?"} alt={p?.name} title={p?.name ?? "Unknown"} subtitle={sub !== undefined ? sub : p?.jobTitle} className="min-w-0" />;
 };
 
 export const AvatarStack = ({ ids, max = 4 }: { ids: string[]; max?: number }) => (

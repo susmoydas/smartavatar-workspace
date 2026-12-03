@@ -23,6 +23,7 @@ Status after this pass. "Done" = built in the prototype (mock data, no backend).
 | FR-084 Dashboard layout | Placeholder button | All projects and One project layouts on a 24-column grid. Edit layout: drag the handle to move, drag the corner to resize, remove, Add graph catalogue, Reset. Saved per person and per layout |
 | FR-027 Templates, bulk create, bulk edit | Not built | Templates button (3 templates, or one task per line). List view: tick tasks, change status, priority, due date or add a Responsible; tasks you may not change are skipped with the reason |
 | 7.9 Subprojects | Not built | One level under a parent (Medium or Large), indented in the sidebar and project list. Pages Overview, Work, People, More (no Book or Delivery). Add from the parent Size and subprojects card |
+| FR-071 Work package Freeze | Label only | Freeze per work package with ticked blocks (new tasks, date changes, scope, hours, uploads), reason and effective date; unfreeze needs a reason; history kept. Hours and date changes are refused on frozen work packages |
 
 ## Still open
 
@@ -33,5 +34,4 @@ Status after this pass. "Done" = built in the prototype (mock data, no backend).
 | FR-018, FR-035, FR-036 | Email, Teams, Outlook sync | Backend |
 | FR-064, FR-065 | Real PDF and RACI Excel import | Backend parsing; the screens show the steps |
 | FR-101 | Ask assistant (Gemini) | Backend |
-| FR-071 | Work package Freeze with blocks | Label only |
 | G7 | "Preview as role" is removed in the SRS | Kept only on the prototype sign-in screen so reviewers can try each role |

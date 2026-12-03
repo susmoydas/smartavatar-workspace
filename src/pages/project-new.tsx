@@ -17,7 +17,7 @@ const COLORS = ["#2970FF", "#12B76A", "#F79009", "#7A5AF8", "#EE46BC", "#06AED4"
 const TINTS: Record<string, [string, string]> = { "#2970FF": ["#EFF4FF", "#004EEB"], "#12B76A": ["#ECFDF3", "#067647"], "#F79009": ["#FFFAEB", "#B54708"], "#7A5AF8": ["#F4F3FF", "#5925DC"], "#EE46BC": ["#FDF2FA", "#C11574"], "#06AED4": ["#ECFDFF", "#0E7090"] };
 
 const Choice = ({ on, onClick, icon, title, sub }: { on: boolean; onClick: () => void; icon: React.FC<{ className?: string }>; title: string; sub: string }) => (
-    <button type="button" onClick={onClick} className={cx("flex items-start gap-4 rounded-xl p-5 text-left ring-1 ring-inset", on ? "bg-brand-primary ring-2 ring-brand" : "bg-primary ring-secondary hover:bg-primary_hover")}>
+    <button type="button" onClick={onClick} className={cx("flex items-start gap-4 rounded-xl p-5 text-left ring-1 ring-inset", on ? "bg-brand-primary ring-2 ring-brand-solid" : "bg-primary ring-secondary hover:bg-primary_hover")}>
         <FeaturedIcon icon={icon} color="brand" theme="light" size="md" />
         <span className="flex-1">
             <span className="block font-semibold text-primary">{title}</span>
@@ -100,7 +100,7 @@ export const NewProjectPage = () => {
                         </div>
                         <div>
                             <p className="mb-2 text-sm font-medium text-secondary">Colour</p>
-                            <div className="flex gap-2">{COLORS.map((c) => <button key={c} type="button" aria-label={c} onClick={() => setColor(c)} className={cx("size-8 rounded-full ring-offset-2", color === c && "ring-2 ring-brand")} style={{ background: c }} />)}</div>
+                            <div className="flex gap-2">{COLORS.map((c) => <button key={c} type="button" aria-label={c} onClick={() => setColor(c)} className={cx("size-8 rounded-full ring-offset-2", color === c && "ring-2 ring-brand-solid")} style={{ background: c }} />)}</div>
                         </div>
                     </div>
                 </>
@@ -113,7 +113,7 @@ export const NewProjectPage = () => {
                         {PEOPLE.map((p) => {
                             const on = members.includes(p.id);
                             return (
-                                <button key={p.id} type="button" onClick={() => setMembers(on ? members.filter((m) => m !== p.id) : [...members, p.id])} className={cx("flex items-center gap-3 rounded-lg p-3 text-left ring-1 ring-inset", on ? "bg-brand-primary ring-brand" : "ring-secondary hover:bg-primary_hover")}>
+                                <button key={p.id} type="button" onClick={() => setMembers(on ? members.filter((m) => m !== p.id) : [...members, p.id])} className={cx("flex items-center gap-3 rounded-lg p-3 text-left ring-1 ring-inset", on ? "bg-brand-primary ring-2 ring-brand-solid" : "ring-secondary hover:bg-primary_hover")}>
                                     <PersonAvatar person={p} size="sm" />
                                     <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-primary">{p.name}</span><span className="block truncate text-xs text-tertiary">{p.jobTitle}</span></span>
                                     {on && <Check className="size-4 text-fg-brand-primary" />}

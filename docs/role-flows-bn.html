@@ -1,0 +1,251 @@
+<title>কে কী পায়: SmartAvatar Workspace</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one reading column, role cards in a grid, diagrams full width in their own scroll boxes */
+:root {
+  --bg: #FAFDF7; --surface: #FFFFFF; --ink: #1A2214; --muted: #5B6653; --line: #E2E9DA;
+  --brand: #4CA30D; --brand-soft: #F1FBE6; --brand-ink: #2F6A08;
+  --warn: #B54708; --warn-soft: #FFF6E9; --no: #9AA394;
+  --font-body: "Hind Siliguri", "Inter", system-ui, sans-serif;
+  --font-ui: "Inter", "Hind Siliguri", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #11160E; --surface: #182013; --ink: #E9F0E2; --muted: #A7B39C; --line: #2A3523;
+  --brand: #85E13A; --brand-soft: #1E2C14; --brand-ink: #A6EF67; --warn: #FDB022; --warn-soft: #2B2110; --no: #5E6857; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #11160E; --surface: #182013; --ink: #E9F0E2; --muted: #A7B39C; --line: #2A3523;
+  --brand: #85E13A; --brand-soft: #1E2C14; --brand-ink: #A6EF67; --warn: #FDB022; --warn-soft: #2B2110; --no: #5E6857; color-scheme: dark }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 17px; line-height: 1.65;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.wrap { max-width: 980px; margin: 0 auto; padding-block: 48px 80px; display: flex; flex-direction: column; gap: 56px; }
+h1, h2, h3 { line-height: 1.25; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(30px, 5vw, 44px); font-weight: 700; }
+h2 { font-size: 26px; font-weight: 700; }
+h3 { font-size: 19px; font-weight: 600; }
+p { margin: 0; max-width: 68ch; }
+.lead { color: var(--muted); font-size: 18px; margin-top: 12px; }
+.eyebrow { font-family: var(--font-ui); font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--brand-ink); }
+section { display: flex; flex-direction: column; gap: 18px; }
+.roles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+.role { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.role .tag { align-self: flex-start; font-family: var(--font-ui); font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: var(--brand-soft); color: var(--brand-ink); }
+.role ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 15.5px; }
+.role li + li { margin-top: 4px; }
+.role .not { font-size: 14px; color: var(--warn); background: var(--warn-soft); padding: 8px 10px; border-radius: 8px; }
+.note { background: var(--brand-soft); border-left: 3px solid var(--brand); padding: 14px 16px; border-radius: 0 10px 10px 0; font-size: 16px; }
+.scroll { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+table { border-collapse: collapse; width: 100%; min-width: 640px; font-size: 15px; }
+th, td { padding: 11px 14px; text-align: left; border-bottom: 1px solid var(--line); }
+thead th { font-family: var(--font-ui); font-size: 13px; color: var(--muted); font-weight: 600; background: var(--bg); }
+td.c { text-align: center; font-family: var(--font-ui); font-weight: 600; }
+.yes { color: var(--brand-ink); } .no { color: var(--no); } .part { color: var(--warn); }
+tbody tr:last-child td { border-bottom: 0; }
+.flow { display: flex; flex-direction: column; gap: 12px; }
+.flow .scroll { padding: 18px; }
+pre.mermaid { margin: 0; background: transparent; font-family: var(--font-body); }
+.steps { margin: 0; padding-left: 22px; color: var(--muted); font-size: 16px; }
+.steps li + li { margin-top: 6px; }
+.steps b { color: var(--ink); font-weight: 600; }
+.ux { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.ux div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; font-size: 15.5px; min-width: 0; }
+.ux b { display: block; margin-bottom: 4px; }
+footer { color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); padding-top: 18px; }
+</style>
+
+<div class="wrap">
+  <header>
+    <p class="eyebrow">MVP · রোল আর ফ্লো</p>
+    <h1>কে কী পায়, কীভাবে কাজ চলে</h1>
+    <p class="lead">SmartAvatar Workspace-এ চার ধরনের মানুষ ঢোকে। নিচে আছে প্রত্যেকে কী দেখে, কী করতে পারে, আর একটা কাজ কোন পথে এক জন থেকে আরেক জনের কাছে যায়। PRD v2 আর SRS v1.1 অনুযায়ী।</p>
+  </header>
+
+  <section>
+    <p class="eyebrow">ধাপ ১</p>
+    <h2>চারটা রোল</h2>
+    <p>রোল পুরো কোম্পানির জন্য একবার ঠিক হয়, প্রজেক্ট অনুযায়ী বদলায় না। এর উপরে প্রতিটা টাস্কে আলাদা <b>RACI</b> থাকে (নিচে দেখুন)।</p>
+    <div class="roles">
+      <div class="role">
+        <span class="tag">Employee (Member)</span>
+        <h3>প্রতিটা কর্মী</h3>
+        <ul>
+          <li>নিজের টাস্ক, Today, Inbox</li>
+          <li>ঘণ্টা লেখা আর মাস শেষে Confirm</li>
+          <li>ছুটি চাওয়া, খরচ জমা</li>
+          <li>যে প্রজেক্টে আছে তার সব, বাকি প্রজেক্টের শুধু Overview</li>
+        </ul>
+        <p class="not">পায় না: Dashboard, অন্যের ঘণ্টা, Risks, Finance</p>
+      </div>
+      <div class="role">
+        <span class="tag">Project owner</span>
+        <h3>এক প্রজেক্টের "ছোট admin"</h3>
+        <ul>
+          <li>Employee যা পায় সব</li>
+          <li>নিজের প্রজেক্টে টাস্ক বানানো আর Assign</li>
+          <li>প্রজেক্টের মানুষ, প্ল্যান, Risks</li>
+          <li>প্রজেক্টের লোকদের ঘণ্টা দেখা</li>
+        </ul>
+        <p class="not">পায় না: অন্য প্রজেক্ট চালানো, Finance</p>
+      </div>
+      <div class="role">
+        <span class="tag">Project manager</span>
+        <h3>প্ল্যান চালায় প্রতিদিন</h3>
+        <ul>
+          <li>Project owner-এর মতো একই অধিকার</li>
+          <li>Dashboard, Team time, Workload</li>
+          <li>New project, PDF আর RACI import</li>
+          <li>EU deliverable "Accepted" চিহ্নিত করা</li>
+        </ul>
+        <p class="not">পায় না: Finance, রোল বদলানো</p>
+      </div>
+      <div class="role">
+        <span class="tag">Admin</span>
+        <h3>Neeli আর Mahbubul</h3>
+        <ul>
+          <li>সব কিছু, সব প্রজেক্ট</li>
+          <li>মাসের ঘণ্টায় শেষ অনুমোদন</li>
+          <li>Finance: যাচাই, পেমেন্ট, ট্যাক্স export</li>
+          <li>রোল বদলানো, audit log, Settings Admin</li>
+        </ul>
+        <p class="not">প্রথমবার ঢুকলে ৫ ধাপের Setup</p>
+      </div>
+    </div>
+    <p class="note">MVP-তে পরীক্ষা করতে: লগইন পেজে "MVP demo: sign in as" থেকে Employee, Project manager বা Admin বেছে Sign in চাপুন। রোল বদলাতে নিচে বাঁ কোণে Sign out।</p>
+  </section>
+
+  <section>
+    <p class="eyebrow">ধাপ ২</p>
+    <h2>কে কোন পেজ দেখে</h2>
+    <p>✓ মানে পুরোটা, ◐ মানে শুধু নিজেরটা বা পড়া যায়, – মানে দেখে না। 🛡 চিহ্ন দেওয়া পেজ সাধারণ কর্মী দেখে না, অ্যাপে নীল আভা আর ঢাল চিহ্নে দেখায়।</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>পেজ</th><th>Employee</th><th>Project owner</th><th>PM</th><th>Admin</th></tr></thead>
+        <tbody>
+          <tr><td>Today, Inbox, Tasks, Calendar</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td></tr>
+          <tr><td>Time: Day, Week, Month</td><td class="c part">◐ নিজের</td><td class="c part">◐ নিজের</td><td class="c part">◐ নিজের</td><td class="c part">◐ নিজের</td></tr>
+          <tr><td>Time: Workload, Report 🛡</td><td class="c part">◐ নিজের</td><td class="c yes">✓ প্রজেক্টের</td><td class="c yes">✓</td><td class="c yes">✓</td></tr>
+          <tr><td>Leave and expenses</td><td class="c part">◐ নিজের</td><td class="c part">◐ নিজের</td><td class="c part">◐ নিজের</td><td class="c yes">✓ + Finance 🛡</td></tr>
+          <tr><td>Project পেজ</td><td class="c part">◐ member হলে</td><td class="c yes">✓ নিজের প্রজেক্ট</td><td class="c yes">✓</td><td class="c yes">✓</td></tr>
+          <tr><td>Project → Risks 🛡</td><td class="c no">–</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td></tr>
+          <tr><td>New project 🛡</td><td class="c no">–</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td></tr>
+          <tr><td>Dashboard 🛡</td><td class="c no">–</td><td class="c yes">✓ নিজের প্রজেক্ট</td><td class="c yes">✓</td><td class="c yes">✓</td></tr>
+          <tr><td>People and roles → Access and audit 🛡</td><td class="c no">–</td><td class="c no">–</td><td class="c no">–</td><td class="c yes">✓</td></tr>
+          <tr><td>Settings → Admin 🛡</td><td class="c no">–</td><td class="c no">–</td><td class="c yes">✓</td><td class="c yes">✓</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="flow">
+    <p class="eyebrow">ধাপ ৩</p>
+    <h2>প্রথম দিন: ঢোকা থেকে কাজ শুরু</h2>
+    <p>Admin প্রথমবার ঢুকলে কোম্পানি সাজায়। কর্মী প্রথমবার ঢুকলে নিজের প্রোফাইল ঠিক করে প্রথম টাস্ক বেছে নেয়।</p>
+    <div class="scroll"><pre class="mermaid">
+flowchart LR
+  A([লগইন পেজ]) --> B{কোন রোল?}
+  B -->|Admin| S1[Setup ১: কোম্পানির নাম আর অফিস]
+  S1 --> S2[Setup ২: টিমের লোক আর রোল]
+  S2 --> S3[Setup ৩: কে অনুমোদন দেবে]
+  S3 --> S4[Setup ৪: প্রথম প্রজেক্ট]
+  S4 --> T([Today])
+  B -->|Employee| W1[Welcome: শর্তে সম্মতি]
+  W1 --> W2[প্রোফাইল: পদবি, কাজের সময়]
+  W2 --> W3[ঘণ্টা কীভাবে লিখবেন]
+  W3 --> W4[প্রথম টাস্ক বাছাই]
+  W4 --> T
+  B -->|PM বা Owner| T
+    </pre></div>
+  </section>
+
+  <section class="flow">
+    <h2>কর্মীর একটা দিন</h2>
+    <ol class="steps">
+      <li><b>Today খোলে:</b> উপরে Late, Decisions, এই সপ্তাহের ঘণ্টা আর খোলা টাস্কের ছোট চার্ট।</li>
+      <li><b>"Start this task":</b> টাস্ক In progress হয়। কোনো timer নেই (SRS-এ timer বাদ)।</li>
+      <li><b>কাজ শেষে Time → Day:</b> যে টাস্কে কাজ করেছে তার পাশে +30m, +1h ট্যাপ। মিটিং এক ট্যাপে যোগ।</li>
+      <li><b>মাস শেষে Time → Month:</b> "Confirm month" চাপলে ঘণ্টা লক হয়ে approver-এর কাছে যায়।</li>
+    </ol>
+    <div class="scroll"><pre class="mermaid">
+flowchart LR
+  A([Today]) --> B[Start this task]
+  B --> C[টাস্কে কাজ, কমেন্ট, ফাইল]
+  C --> D[Time → Day: +1h ট্যাপ]
+  D --> E{মাস শেষ?}
+  E -->|না| A
+  E -->|হ্যাঁ| F[Confirm month]
+  F --> G([Approver-এর Inbox-এ যায়])
+    </pre></div>
+  </section>
+
+  <section class="flow">
+    <h2>অনুমোদনের পথ: ঘণ্টা, ছুটি, খরচ</h2>
+    <p>সব অনুমোদন একই নিয়মে চলে: আগে নিজের approver, না থাকলে backup, তাও না থাকলে যেকোনো admin। কেউ নিজের জিনিস নিজে অনুমোদন দিতে পারে না। অসুস্থতার ছুটি আর সরকারি ছুটিতে অনুমোদন লাগে না।</p>
+    <div class="scroll"><pre class="mermaid">
+sequenceDiagram
+  participant K as কর্মী
+  participant A as Approver বা Backup
+  participant D as Admin
+  participant F as Finance
+  K->>A: মাসের ঘণ্টা Confirm
+  A->>D: Confirm করা মাস
+  D-->>K: Approved, অফিশিয়াল EU রেকর্ড
+  K->>A: ছুটির অনুরোধ
+  A-->>K: Approved, Time-এ ধূসর দিন বসে যায়
+  K->>A: মাসের খরচ, রসিদসহ
+  A->>F: অনুমোদিত লাইন
+  F-->>K: Paid
+    </pre></div>
+  </section>
+
+  <section class="flow">
+    <h2>একটা টাস্ক কীভাবে শেষ হয় (RACI)</h2>
+    <p><b>R</b> = Responsible (কাজ করে, এক বা একাধিক), <b>A</b> = Accountable (সই করে, ঠিক একজন), <b>C</b> = Consulted (মত দেয়), <b>I</b> = Informed (শেষে খবর পায়)। Done করতে পারে শুধু A।</p>
+    <div class="scroll"><pre class="mermaid">
+flowchart LR
+  A([To do]) --> B[In progress: R কাজ করে, C মত দেয়]
+  B --> C[Ready for sign-off]
+  C --> D{সব R অনুমোদন দিয়েছে?}
+  D -->|না| E[রিমাইন্ডার]
+  E --> D
+  D -->|হ্যাঁ| F[Version lock]
+  F --> G[A পড়ে, Done চাপে]
+  G --> H{বাইরে রিভিউ লাগবে?}
+  H -->|হ্যাঁ, EU| I[In review, PM Accepted চিহ্নিত করে]
+  H -->|না| J([Finished])
+  I --> J
+  J --> K[I-রা সারাংশসহ খবর পায়]
+    </pre></div>
+  </section>
+
+  <section class="flow">
+    <h2>প্রজেক্ট শুরু (PM, Owner, Admin)</h2>
+    <div class="scroll"><pre class="mermaid">
+flowchart LR
+  A([New project]) --> B{কী ধরন?}
+  B -->|EU| C[Proposal PDF বা RACI Excel import]
+  B -->|Internal| D[Template বা ফাঁকা]
+  C --> E[নাম, owner, তারিখ]
+  D --> E
+  E --> F[টিম বাছাই]
+  F --> G[Draft হিসেবে তৈরি]
+  G --> H[টাস্ক Assign]
+  H --> I([কর্মীর Today-তে টাস্ক আসে])
+    </pre></div>
+  </section>
+
+  <section>
+    <p class="eyebrow">ধাপ ৪</p>
+    <h2>UX-এ এখন যেখানে কাজ করতে হবে</h2>
+    <div class="ux">
+      <div><b>লগইন আর রোল</b>PRD বলে শুধু Microsoft, ডিজাইন বলে email আর password। একটা ঠিক করতে হবে।</div>
+      <div><b>Time</b>Day ভিউ সহজ হয়েছে। Week গ্রিড আর Day ভিউ কাকে কখন দেখাবে, ঠিক করা বাকি।</div>
+      <div><b>Admin-এর Today</b>সবার Today একই (TOD-4)। Admin-এর বাড়তি চার্ট Dashboard-এ থাকবে।</div>
+      <div><b>Inbox বনাম Approvals</b>অনুমোদন এখন Inbox-এ, সাথে "একটা একটা করে রিভিউ"। কর্মীদের দিয়ে পরীক্ষা করা দরকার।</div>
+      <div><b>ছোট স্ক্রিন</b>১২৮০px-এ পাশে স্ক্রল নেই। ফোনের পূর্ণ ডিজাইন পরের ধাপে।</div>
+      <div><b>Backend</b>সাইন-ইন, Outlook, Teams, SharePoint, Ask এখনো সাজানো ডেটায়। MVP-র পরে।</div>
+    </div>
+  </section>
+
+  <footer>উৎস: SmartAvatar Workspace PRD v2 (৯ নভেম্বর ২০২৬) আর SRS v1.1 (২ ডিসেম্বর ২০২৬)। MVP প্রোটোটাইপ, ৩ ডিসেম্বর ২০২৬।</footer>
+</div>

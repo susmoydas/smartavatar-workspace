@@ -7,7 +7,7 @@ import { Input } from "@/components/base/input/input";
 import { Select } from "@/components/base/select/select";
 import { FeaturedIcon } from "@/components/foundations/featured-icon/featured-icon";
 import { PEOPLE, ROLE_LABEL, type Role } from "@/data/mock";
-import { AuthLayout } from "@/layout/auth-layout";
+import { AuthLayout, ChoiceCard } from "@/layout/auth-layout";
 import { useStore } from "@/store/app-store";
 import { cx } from "@/utils/cx";
 
@@ -49,17 +49,9 @@ export const SetupPage = () => {
                             <Input size="md" label="Company name" value={name} onChange={setName} />
                             <div>
                                 <p className="mb-2 text-sm font-medium text-secondary">Offices</p>
-                                <div className="flex flex-wrap gap-2">
+                                <div className="grid grid-cols-2 gap-3">
                                     {["Netherlands", "Bangladesh", "Denmark", "Germany"].map((o) => (
-                                        <button
-                                            key={o}
-                                            type="button"
-                                            onClick={() => setOffices((x) => (x.includes(o) ? x.filter((y) => y !== o) : [...x, o]))}
-                                            className={cx("rounded-lg px-4 py-2 text-sm font-semibold ring-1 ring-inset", offices.includes(o) ? "bg-brand-primary text-brand-secondary ring-brand" : "text-secondary ring-primary")}
-                                        >
-                                            {offices.includes(o) && <Check className="mr-1 inline size-4" />}
-                                            {o}
-                                        </button>
+                                        <ChoiceCard key={o} title={o} selected={offices.includes(o)} onClick={() => setOffices((x) => (x.includes(o) ? x.filter((y) => y !== o) : [...x, o]))} />
                                     ))}
                                 </div>
                                 <p className="mt-2 text-sm text-tertiary">Public holidays and leave rules follow each office. Everyone works on Amsterdam time.</p>
@@ -108,7 +100,7 @@ export const SetupPage = () => {
                                     key={p.id}
                                     type="button"
                                     onClick={() => setApprover(p.id)}
-                                    className={cx("flex items-center gap-4 rounded-xl p-4 text-left ring-1 ring-inset", approver === p.id ? "bg-brand-primary ring-2 ring-brand" : "ring-secondary hover:bg-primary_hover")}
+                                    className={cx("flex items-center gap-4 rounded-xl p-4 text-left ring-1 ring-inset", approver === p.id ? "bg-brand-primary ring-2 ring-brand-solid" : "ring-secondary hover:bg-primary_hover")}
                                 >
                                     <span className="flex size-10 items-center justify-center rounded-full bg-secondary text-sm font-semibold text-secondary">{p.initials}</span>
                                     <span>
@@ -133,7 +125,7 @@ export const SetupPage = () => {
                                 { id: "raci" as const, icon: Users01, t: "Import a RACI Excel", d: "Tasks and who is Responsible and Accountable, in one go." },
                                 { id: "blank" as const, icon: Plus, t: "Start blank", d: "For an internal project like a website or an app launch." },
                             ].map((o) => (
-                                <button key={o.id} type="button" onClick={() => setProjectWay(o.id)} className={cx("flex items-start gap-4 rounded-xl p-4 text-left ring-1 ring-inset", projectWay === o.id ? "bg-brand-primary ring-2 ring-brand" : "ring-secondary hover:bg-primary_hover")}>
+                                <button key={o.id} type="button" onClick={() => setProjectWay(o.id)} className={cx("flex items-start gap-4 rounded-xl p-4 text-left ring-1 ring-inset", projectWay === o.id ? "bg-brand-primary ring-2 ring-brand-solid" : "ring-secondary hover:bg-primary_hover")}>
                                     <FeaturedIcon icon={o.icon} color="brand" theme="light" size="md" />
                                     <span>
                                         <span className="block font-semibold text-primary">{o.t}</span>

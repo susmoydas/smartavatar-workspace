@@ -9,7 +9,7 @@ import { Button } from "@/components/base/buttons/button";
 import { Input } from "@/components/base/input/input";
 import { Select } from "@/components/base/select/select";
 import { AvatarStack, Card, PageHeader, PersonAvatar, ProjectTag, Segmented, StatusBadge } from "@/components/app/ui";
-import { addDays, fmtDate, toKey } from "@/data/dates";
+import { addDays, fmtBothZones, fmtDate, fromKey, toKey } from "@/data/dates";
 import { CURRENT_USER_ID, PEOPLE, PROJECTS, STATUSES, type Task, type TaskStatus, personById, projectById } from "@/data/mock";
 import { useStore } from "@/store/app-store";
 import { TodoView } from "./todo-view";
@@ -72,11 +72,11 @@ export const TasksPage = () => {
             {view === "focus" && <TodoView onOpen={openTask} />}
 
             {view === "board" && (
-                <div className="flex gap-4 overflow-x-auto pb-4">
+                <div className="grid grid-cols-2 gap-4 pb-4 lg:grid-cols-3">
                     {STATUSES.map((st) => {
                         const col = visible.filter((t) => t.status === st);
                         return (
-                            <div key={st} className="flex w-72 shrink-0 flex-col gap-3 rounded-xl bg-secondary p-3">
+                            <div key={st} className="flex min-w-0 flex-col gap-3 rounded-xl bg-secondary p-3">
                                 <div className="flex items-center gap-2 px-1">
                                     <p className="text-sm font-semibold text-secondary">{st}</p>
                                     <Badge size="sm" color="gray">
@@ -184,6 +184,8 @@ const TaskDrawer = ({ task: t, onClose }: { task: Task; onClose: () => void }) =
     const { updateTask, todayKey, startTask, setToast, isManager } = useStore();
     const [comment, setComment] = useState("");
     const [tab, setTab] = useState<"details" | "comments" | "history">("details");
+    const [ask, setAsk] = useState<null | "changes" | "blocked">(null);
+    const [askText, setAskText] = useState("");
     const isAccountable = t.accountable === CURRENT_USER_ID;
     const isResponsible = t.responsible.includes(CURRENT_USER_ID);
     const approvals = t.approvals ?? [];
@@ -193,7 +195,21 @@ const TaskDrawer = ({ task: t, onClose }: { task: Task; onClose: () => void }) =
 
     const setStatus = (status: TaskStatus) => {
         if (status === "Done" && !isAccountable && !isManager) return setToast("Only the Accountable person can mark a task done.");
-        updateTask(t.id, { status }, `Status ${t.status} → ${status}`);
+        const reviews = status === "Done" && isAccountable ? [...(t.reviews ?? []), { at: todayKey, by: CURRENT_USER_ID, kind: "approved" as const, text: "Approved" }] : t.reviews;
+        updateTask(t.id, { status, reviews }, `Status ${t.status} → ${status}`);
+    };
+    const sendAsk = () => {
+        const text = askText.trim();
+        if (!text) return;
+        if (ask === "changes") {
+            updateTask(t.id, { status: "In progress", approvals: [], reviews: [...(t.reviews ?? []), { at: todayKey, by: CURRENT_USER_ID, kind: "changes", text }], comments: [...t.comments, { id: `c${Date.now()}`, by: CURRENT_USER_ID, at: todayKey, text: `Changes requested: ${text}` }] }, "Requested changes, back to In progress");
+            setToast("Sent back with your notes. The Responsible people see it at the top of Today.");
+        } else {
+            updateTask(t.id, { blocked: { reason: text, by: CURRENT_USER_ID, at: todayKey } }, `Marked blocked: ${text}`);
+            setToast(`Marked blocked. ${personById(t.accountable)?.name} sees it in Decisions.`);
+        }
+        setAsk(null);
+        setAskText("");
     };
 
     return (
@@ -210,7 +226,7 @@ const TaskDrawer = ({ task: t, onClose }: { task: Task; onClose: () => void }) =
                 {t.recurrence && <Badge size="sm" color="blue">Repeats {t.recurrence}</Badge>}
                                 </div>
                                 <h2 className="mt-2 text-xl font-semibold text-primary">{t.title}</h2>
-                                <p className="mt-1 text-sm text-tertiary">Due {fmtDate(t.due)} · Estimate {t.estimate}h · Priority {t.priority}</p>
+                                <p className="mt-1 text-sm text-tertiary">Due {fmtDate(t.due)}, {fmtBothZones("17:00", fromKey(t.due))} · Estimate {t.estimate}h · Priority {t.priority}</p>
                             </div>
                             <button type="button" onClick={onClose} className="rounded-md p-1.5 text-fg-quaternary hover:bg-primary_hover" aria-label="Close">
                                 <XClose className="size-5" />
@@ -244,8 +260,18 @@ const TaskDrawer = ({ task: t, onClose }: { task: Task; onClose: () => void }) =
                                 </Button>
                             )}
                             {(isAccountable || isManager) && (t.status === "Locked" || t.status === "In review") && (
-                                <Button size="sm" color="secondary" iconLeading={Check} onClick={() => setStatus("Done")}>
-                                    Mark done
+                                <>
+                                    <Button size="sm" iconLeading={Check} onClick={() => setStatus("Done")}>
+                                        Approve and mark done
+                                    </Button>
+                                    <Button size="sm" color="secondary" onClick={() => setAsk("changes")}>
+                                        Request changes
+                                    </Button>
+                                </>
+                            )}
+                            {isResponsible && t.status !== "Done" && !t.blocked && (
+                                <Button size="sm" color="tertiary" iconLeading={AlertTriangle} onClick={() => setAsk("blocked")}>
+                                    I'm blocked
                                 </Button>
                             )}
                             <Button size="sm" color="tertiary" iconLeading={SwitchHorizontal01} onClick={() => setToast("Handover request sent. The new owner must accept.")}>
@@ -263,6 +289,17 @@ const TaskDrawer = ({ task: t, onClose }: { task: Task; onClose: () => void }) =
                             </div>
                         </div>
 
+                        {ask && (
+                            <div className="flex flex-col gap-2 border-b border-secondary bg-secondary px-6 py-4">
+                                <label htmlFor="ask-text" className="text-sm font-semibold text-primary">{ask === "changes" ? "What needs to change?" : "What is blocking you?"}</label>
+                                <textarea id="ask-text" autoFocus rows={3} value={askText} onChange={(e) => setAskText(e.target.value)} placeholder={ask === "changes" ? "Be specific, so the Responsible can fix it without a call." : "For example: waiting for the hero copy from NL."} className="w-full rounded-lg bg-primary px-3 py-2 text-sm text-primary shadow-xs ring-1 ring-primary outline-none ring-inset focus:ring-2 focus:ring-brand" />
+                                <div className="flex justify-end gap-2">
+                                    <Button size="sm" color="secondary" onClick={() => { setAsk(null); setAskText(""); }}>Cancel</Button>
+                                    <Button size="sm" isDisabled={!askText.trim()} onClick={sendAsk}>{ask === "changes" ? "Send back" : "Mark blocked"}</Button>
+                                </div>
+                            </div>
+                        )}
+
                         <div className="px-6 pt-4">
                             <Segmented size="sm" value={tab} onChange={setTab} options={[{ id: "details", label: "Details" }, { id: "comments", label: `Comments (${t.comments.length})` }, { id: "history", label: "History" }]} />
                         </div>
@@ -271,6 +308,22 @@ const TaskDrawer = ({ task: t, onClose }: { task: Task; onClose: () => void }) =
                             {tab === "details" && (
                                 <div className="flex flex-col gap-6">
                                     <p className="text-sm text-secondary">{t.description}</p>
+                                    {t.blocked && (
+                                        <div className="flex items-start gap-3 rounded-lg bg-warning-primary px-3 py-2.5 text-sm text-warning-primary">
+                                            <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+                                            <p className="flex-1"><b>Blocked</b> since {fmtDate(t.blocked.at)} ({personById(t.blocked.by)?.name}): {t.blocked.reason}</p>
+                                            {(isResponsible || isAccountable || isManager) && <Button size="sm" color="secondary" onClick={() => updateTask(t.id, { blocked: undefined }, "Unblocked")}>Unblock</Button>}
+                                        </div>
+                                    )}
+                                    {(t.reviews ?? []).filter((r) => r.kind === "changes").slice(-1).map((r) => t.status !== "Done" && (
+                                        <div key={r.at + r.text} className="rounded-lg bg-error-primary px-3 py-2.5 text-sm text-error-primary">
+                                            <b>Changes requested</b> by {personById(r.by)?.name}, {fmtDate(r.at)}: {r.text}
+                                        </div>
+                                    ))}
+                                    <div>
+                                        <h3 className="mb-1 text-sm font-semibold text-primary">Done means</h3>
+                                        <textarea aria-label="Acceptance criteria" rows={2} defaultValue={t.acceptance ?? ""} readOnly={!isAccountable && !isManager} onBlur={(e) => e.target.value !== (t.acceptance ?? "") && updateTask(t.id, { acceptance: e.target.value }, "Updated what done means")} placeholder={isAccountable || isManager ? "What must be true before you approve? One line each." : "Not written yet. Ask the Accountable person."} className="w-full rounded-lg bg-primary px-3 py-2 text-sm text-primary ring-1 ring-secondary outline-none ring-inset focus:ring-2 focus:ring-brand read-only:bg-secondary" />
+                                    </div>
                                     {t.blockedBy && <p className="flex items-center gap-2 rounded-lg bg-warning-primary px-3 py-2 text-sm text-warning-primary"><AlertTriangle className="size-4" /> Blocked: {t.blockedBy}</p>}
                                     <div>
                                         <h3 className="mb-1 text-sm font-semibold text-primary">RACI</h3>
@@ -296,7 +349,7 @@ const TaskDrawer = ({ task: t, onClose }: { task: Task; onClose: () => void }) =
                                         </div>
                                     )}
                                     <div>
-                                        <h3 className="mb-2 text-sm font-semibold text-primary">Subtasks</h3>
+                                        <h3 className="mb-2 text-sm font-semibold text-primary">Checklist</h3>
                                         <div className="flex flex-col gap-1">
                                             {t.subtasks.map((st) => (
                                                 <label key={st.id} className="flex items-center gap-3 rounded-md px-2 py-1.5 hover:bg-primary_hover">

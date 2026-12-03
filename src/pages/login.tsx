@@ -1,10 +1,16 @@
-// Sign-in, following the Untitled UI "Log in" split screen: form on the left, a framed preview of the
-// product on the right. PRD ACC-1 / SRS FR-001: company Microsoft account only, so there is no email,
-// password, Google button or sign-up link.
+// Log in, built from Untitled UI parts exactly like the Untitled "Log in" screen: form on the left,
+// product preview on the right. Microsoft is offered as the company sign-in (PRD ACC-1).
+// Prototype: any email signs you in; an email with "admin" opens the admin view, "pm" the project manager view.
 import { useState } from "react";
-import { BarChart10, Calendar, CheckSquare, ClockStopwatch, Folder, HelpCircle, Home02, Inbox01, SearchLg, Settings01, Umbrella03 } from "@untitledui/icons";
+import { CheckSquare, ClockStopwatch, Inbox01 } from "@untitledui/icons";
 import { useNavigate } from "react-router";
 import { Button } from "@/components/base/buttons/button";
+import { Select } from "@/components/base/select/select";
+import { Checkbox } from "@/components/base/checkbox/checkbox";
+import { Form } from "@/components/base/form/form";
+import { Input } from "@/components/base/input/input";
+import { FeaturedIcon } from "@/components/foundations/featured-icon/featured-icon";
+import { UntitledLogoMinimal } from "@/components/foundations/logo/untitledui-logo-minimal";
 import { type Role } from "@/data/mock";
 import { useStore } from "@/store/app-store";
 
@@ -17,76 +23,17 @@ const MicrosoftLogo = () => (
     </svg>
 );
 
-const Mark = ({ size = 32 }: { size?: number }) => (
-    <span className="flex items-center justify-center rounded-lg bg-primary shadow-xs ring-1 ring-secondary ring-inset" style={{ width: size, height: size }}>
-        <span className="rounded-full bg-gradient-to-b from-[#53B1FD] to-[#155EEF]" style={{ width: size * 0.45, height: size * 0.45 }} />
-    </span>
-);
-
-/** Static, non-interactive picture of the Workspace for the right-hand panel. */
-const AppPreview = () => (
-    <div className="pointer-events-none flex h-[640px] w-[860px] overflow-hidden rounded-l-2xl bg-primary shadow-2xl ring-4 ring-[#E9EAEB] select-none" aria-hidden>
-        <div className="flex w-60 shrink-0 flex-col border-r border-secondary p-4">
-            <div className="flex items-center gap-2"><Mark size={26} /><span className="text-md font-semibold text-primary">SmartAvatar</span></div>
-            <div className="mt-4 flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-placeholder ring-1 ring-primary ring-inset"><SearchLg className="size-4" />Search<span className="ml-auto text-xs">⌘K</span></div>
-            <div className="mt-4 flex flex-col gap-0.5 text-sm font-semibold text-secondary">
-                {[[Home02, "Today", true], [Inbox01, "Inbox"], [CheckSquare, "Tasks", false, "8"], [Calendar, "Calendar"], [ClockStopwatch, "Time"], [Umbrella03, "Leave and expenses"], [Folder, "Projects"], [BarChart10, "Dashboard"]].map(([Icon, l, on, b]) => {
-                    const I = Icon as typeof Home02;
-                    return (
-                        <div key={l as string} className={`flex items-center gap-2.5 rounded-md px-3 py-2 ${on ? "bg-secondary text-primary" : ""}`}>
-                            <I className="size-4 text-fg-quaternary" />{l as string}
-                            {b && <span className="ml-auto rounded-full px-1.5 text-xs ring-1 ring-secondary">{b as string}</span>}
-                        </div>
-                    );
-                })}
-            </div>
-            <div className="mt-auto flex flex-col gap-0.5 text-sm font-semibold text-secondary">
-                <div className="flex items-center gap-2.5 px-3 py-2"><Settings01 className="size-4 text-fg-quaternary" />Settings</div>
-                <div className="flex items-center gap-2.5 px-3 py-2"><HelpCircle className="size-4 text-fg-quaternary" />Support</div>
-                <div className="mt-2 flex items-center gap-2.5 rounded-xl p-2.5 ring-1 ring-secondary">
-                    <span className="flex size-8 items-center justify-center rounded-full bg-secondary text-xs font-semibold">JO</span>
-                    <div className="text-xs"><p className="font-semibold text-primary">Jose</p><p className="font-normal text-tertiary">Head of projects</p></div>
-                </div>
-            </div>
-        </div>
-        <div className="flex-1 p-6">
-            <p className="text-xl font-semibold text-primary">Welcome, Jose</p>
-            <div className="mt-5 grid grid-cols-2 gap-4">
-                {[["Late", "0", "Nothing late"], ["Decisions", "3", "Leave, hours, expenses"]].map(([l, v, h]) => (
-                    <div key={l} className="rounded-xl p-4 ring-1 ring-secondary">
-                        <p className="text-sm text-tertiary">{l}</p><p className="mt-1 text-display-xs font-semibold text-primary">{v}</p><p className="text-xs text-tertiary">{h}</p>
-                    </div>
-                ))}
-            </div>
-            <div className="mt-5 rounded-xl bg-brand-section p-4 text-white">
-                <p className="text-xs font-semibold text-white/70 uppercase">Now</p>
-                <p className="mt-1 text-lg font-semibold">D2.1 Market analysis report</p>
-                <p className="text-xs text-white/75">VITEIA · due 07-12-2026</p>
-            </div>
-            <p className="mt-6 text-sm font-semibold text-primary">This week</p>
-            <div className="mt-3 flex items-end gap-5 px-2">
-                {[80, 95, 60, 100, 40].map((h, i) => (
-                    <div key={i} className="flex flex-1 flex-col items-center gap-1.5">
-                        <div className="flex h-24 w-full items-end"><div className="w-full rounded-md bg-brand-solid/85" style={{ height: `${h}%` }} /></div>
-                        <span className="text-xs text-tertiary">{["Mon", "Tue", "Wed", "Thu", "Fri"][i]}</span>
-                    </div>
-                ))}
-            </div>
-            <p className="mt-6 text-sm font-semibold text-primary">Next</p>
-            {[["Homepage design sign-off", "Website relaunch", "#F79009"], ["Kick-off meeting minutes", "IDEAL", "#12B76A"], ["Recruit two pilot schools", "VITEIA pilot Netherlands", "#53B1FD"]].map(([t, p, c]) => (
-                <div key={t} className="mt-2 flex items-center gap-3 border-b border-secondary pb-2">
-                    <span className="h-6 w-1 rounded-full" style={{ background: c }} />
-                    <div className="text-xs"><p className="font-semibold text-primary">{t}</p><p className="text-tertiary">{p}</p></div>
-                </div>
-            ))}
-        </div>
-    </div>
-);
+const FEATURES = [
+    { icon: CheckSquare, title: "Tasks with clear owners", sub: "Everyone sees who does the work and who signs off." },
+    { icon: ClockStopwatch, title: "Hours in a few taps", sub: "Log time per task, confirm your month once." },
+    { icon: Inbox01, title: "Approvals in one inbox", sub: "Hours, leave and expenses, reviewed one by one." },
+];
 
 export const LoginPage = () => {
     const { signIn } = useStore();
     const nav = useNavigate();
     const [loading, setLoading] = useState<Role | null>(null);
+    const [demoRole, setDemoRole] = useState<Role>("admin");
     const go = (role: Role) => {
         setLoading(role);
         setTimeout(() => {
@@ -99,48 +46,77 @@ export const LoginPage = () => {
         <div className="grid min-h-dvh bg-primary lg:grid-cols-2">
             <div className="relative flex flex-col px-6 py-10 sm:px-12">
                 <div className="mx-auto flex w-full max-w-[360px] flex-1 flex-col justify-center">
-                    <div className="flex items-center gap-3">
-                        <Mark size={36} />
+                    <div className="flex items-center gap-2.5">
+                        <UntitledLogoMinimal className="size-8" />
                         <span className="text-xl font-semibold text-primary">SmartAvatar</span>
                     </div>
 
-                    <h1 className="mt-20 text-display-md font-semibold text-primary">Log in</h1>
-                    <p className="mt-3 text-md text-tertiary">Welcome back! Use your SmartAvatar Microsoft account.</p>
+                    <h1 className="mt-10 text-display-md font-semibold text-primary">Log in</h1>
+                    <p className="mt-3 text-md text-tertiary">Welcome back! Please enter your details.</p>
 
-                    <Button size="lg" color="primary" className="mt-8 w-full" iconLeading={<MicrosoftLogo />} isLoading={loading === "member"} showTextWhileLoading onClick={() => go("member")}>
-                        Sign in with Microsoft
-                    </Button>
-                    <p className="mt-4 text-sm text-tertiary">Two-step sign-in is handled by Microsoft Authenticator.</p>
+                    <div className="mt-8">
+                        <Select
+                            label="Sign in as (MVP demo)"
+                            hint="Any email and password work in the demo."
+                            size="md"
+                            selectedKey={demoRole}
+                            onSelectionChange={(k) => k && setDemoRole(k as Role)}
+                            items={[
+                                { id: "member", label: "Employee", supportingText: "Own work" },
+                                { id: "pm", label: "Project manager", supportingText: "Plans projects" },
+                                { id: "admin", label: "Admin", supportingText: "Everything" },
+                            ]}
+                        >
+                            {(i) => <Select.Item id={i.id} label={i.label} supportingText={i.supportingText} />}
+                        </Select>
+                    </div>
 
-                    <p className="mt-8 text-center text-sm text-tertiary">
-                        No access yet? <a className="font-semibold text-brand-secondary hover:underline" href="mailto:Info@SmartAvatar.nl">Contact Info@SmartAvatar.nl</a>
-                    </p>
-
-                    <div className="mt-12 rounded-xl bg-secondary p-4">
-                        <p className="text-xs font-semibold text-quaternary uppercase">Prototype only</p>
-                        <p className="mt-1 text-sm text-tertiary">Try the app as:</p>
-                        <div className="mt-3 flex flex-wrap gap-2">
-                            <Button size="sm" color="secondary" isLoading={loading === "admin"} onClick={() => go("admin")}>Admin</Button>
-                            <Button size="sm" color="secondary" isLoading={loading === "pm"} onClick={() => go("pm")}>Project manager</Button>
-                            <Button size="sm" color="secondary" onClick={() => go("member")}>Employee</Button>
+                    <Form
+                        className="mt-6 flex flex-col gap-6"
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            const email = String(new FormData(e.currentTarget).get("email") ?? "").toLowerCase();
+                            void email;
+                            go(demoRole);
+                        }}
+                    >
+                        <div className="flex flex-col gap-5">
+                            <Input isRequired type="email" name="email" label="Email" placeholder="Enter your email" size="md" />
+                            <Input isRequired type="password" name="password" label="Password" placeholder="••••••••" size="md" />
                         </div>
+                        <div className="flex items-center">
+                            <Checkbox label="Remember for 30 days" name="remember" />
+                            <Button color="link-color" size="md" className="ml-auto" href="mailto:Info@SmartAvatar.nl">Forgot password</Button>
+                        </div>
+                        <div className="flex flex-col gap-4">
+                            <Button type="submit" size="lg" isLoading={!!loading} showTextWhileLoading>Sign in</Button>
+                            <Button type="button" size="lg" color="secondary" iconLeading={<MicrosoftLogo />} onClick={() => go(demoRole)}>Sign in with Microsoft</Button>
+                        </div>
+                    </Form>
+
+                    <div className="mt-8 flex justify-center gap-1 text-center">
+                        <span className="text-sm text-tertiary">No account yet?</span>
+                        <Button color="link-color" size="md" href="mailto:Info@SmartAvatar.nl">Ask your admin</Button>
                     </div>
                 </div>
                 <p className="text-sm text-tertiary">© SmartAvatar 2026</p>
             </div>
 
-            <div className="relative hidden items-center justify-start overflow-hidden bg-secondary pl-20 lg:flex">
-                {/* soft diagonal dashes, like the reference */}
-                <div
-                    className="absolute inset-0 opacity-60"
-                    style={{
-                        backgroundImage: "repeating-linear-gradient(115deg, transparent 0 22px, var(--color-border-secondary) 22px 23px, transparent 23px 46px)",
-                        maskImage: "radial-gradient(ellipse at 80% 50%, black 30%, transparent 75%)",
-                        WebkitMaskImage: "radial-gradient(ellipse at 80% 50%, black 30%, transparent 75%)",
-                    }}
-                />
-                <div className="relative shrink-0">
-                    <AppPreview />
+            <div className="hidden flex-col justify-center bg-secondary px-12 py-10 lg:flex xl:px-20">
+                <div className="mx-auto w-full max-w-[480px]">
+                    <h2 className="text-display-xs font-semibold text-primary">One workspace for the Netherlands and Bangladesh teams</h2>
+                    <p className="mt-3 text-md text-tertiary">Plan projects, hand over work and keep EU hours in order.</p>
+                    <ul className="mt-10 flex flex-col gap-6">
+                        {FEATURES.map((f) => (
+                            <li key={f.title} className="flex gap-4">
+                                <FeaturedIcon icon={f.icon} color="brand" theme="light" size="lg" />
+                                <div className="min-w-0">
+                                    <p className="text-md font-semibold text-primary">{f.title}</p>
+                                    <p className="mt-1 text-md text-tertiary">{f.sub}</p>
+                                </div>
+                            </li>
+                        ))}
+                    </ul>
                 </div>
             </div>
         </div>

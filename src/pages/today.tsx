@@ -3,22 +3,24 @@
 // Next (Late, Today, This week, Next week, This month, Undated; pinned first; 5 rows + Show 5 more),
 // then This week's hours, today's meetings and who is away.
 import { useState } from "react";
-import { AlertTriangle, ArrowRight, Calendar, ClockStopwatch, Inbox01, Pin01, PlayCircle } from "@untitledui/icons";
+import { ArrowRight, Calendar, ClockStopwatch, Pin01, PlayCircle } from "@untitledui/icons";
 import { Link, useNavigate } from "react-router";
 import { Badge } from "@/components/base/badges/badges";
 import { Button } from "@/components/base/buttons/button";
-import { FeaturedIcon } from "@/components/foundations/featured-icon/featured-icon";
 import { Card, Empty, PersonAvatar } from "@/components/app/ui";
 import { AddTimeModal } from "@/components/app/time-widgets";
-import { addDays, dayName, fmtDate, fmtMin, hhmm, startOfWeek, toKey } from "@/data/dates";
+import { addDays, dayName, fmtBothZones, fmtDate, fmtMin, hhmm, startOfWeek, toKey } from "@/data/dates";
 import { CURRENT_USER_ID, MEETINGS, type Task, personById, projectById } from "@/data/mock";
+import { Table, TableCard } from "@/components/application/table/table";
+import { MetricCard, MiniDonut, Sparkline, STATUS_COLORS } from "@/components/app/charts";
+import { STATUSES } from "@/data/mock";
 import { useStore } from "@/store/app-store";
 import { cx } from "@/utils/cx";
 import { expectedMinutes, leaveOn } from "./time/time-utils";
 
 export const TodayPage = () => {
     const s = useStore();
-    const { tasks, inbox, startTask, todayKey, me, entriesFor, leaves, settings, monthRecord } = s;
+    const { tasks, inbox, startTask, todayKey, me, entriesFor, leaves, settings, monthRecord, handovers } = s;
     const nav = useNavigate();
     const [log, setLog] = useState(false);
     const [more, setMore] = useState(false);
@@ -38,9 +40,6 @@ export const TodayPage = () => {
     const nextSunday = toKey(addDays(monday, 13));
     const monthEnd = toKey(new Date(now.getFullYear(), now.getMonth() + 1, 0));
     const bucket = (t: Task) => (t.due < todayKey ? "Late" : t.due === todayKey ? "Today" : t.due <= sunday ? "This week" : t.due <= nextSunday ? "Next week" : t.due <= monthEnd ? "This month" : "Later");
-    const groups = ["Late", "Today", "This week", "Next week", "This month", "Later"].map((g) => [g, ordered.filter((t) => bucket(t) === g)] as const).filter(([, l]) => l.length);
-    let shown = 0;
-    const limit = more ? 99 : 5;
 
     const week = Array.from({ length: 5 }, (_, i) => addDays(monday, i));
     const meetings = MEETINGS.filter((m) => m.date === todayKey && m.attendees.includes(CURRENT_USER_ID)).sort((a, b) => a.start.localeCompare(b.start));
@@ -48,6 +47,17 @@ export const TodayPage = () => {
     const prevMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
     const prevKey = `${prevMonth.getFullYear()}-${String(prevMonth.getMonth() + 1).padStart(2, "0")}`;
     const monthOpen = monthRecord(CURRENT_USER_ID, prevKey).status === "Open" && now.getDate() > 5;
+    const weekMin = week.reduce((a, d) => a + entriesFor(toKey(d)).reduce((x, e) => x + e.minutes, 0), 0);
+    const weekExpected = week.reduce((a, d) => a + expectedMinutes(me, leaves, d), 0);
+    // Cross-office: what needs me now. Sent back to me, waiting for my review, blocked on my tasks.
+    const lastReview = (t: Task) => (t.reviews ?? []).at(-1);
+    const needsMe = [
+        ...tasks.filter((t) => t.status === "In progress" && t.responsible.includes(CURRENT_USER_ID) && lastReview(t)?.kind === "changes").map((t) => ({ t, tag: "Changes requested", color: "error" as const, why: lastReview(t)!.text })),
+        ...tasks.filter((t) => t.accountable === CURRENT_USER_ID && (t.status === "Locked" || t.status === "In review")).map((t) => ({ t, tag: "Waiting for your review", color: "brand" as const, why: `From ${t.responsible.map((r) => personById(r)?.name).join(", ")}` })),
+        ...tasks.filter((t) => t.blocked && t.status !== "Done" && (t.accountable === CURRENT_USER_ID || t.responsible.includes(CURRENT_USER_ID))).map((t) => ({ t, tag: "Blocked", color: "warning" as const, why: t.blocked!.reason })),
+    ];
+    const latestDay = handovers.filter((h) => h.by !== CURRENT_USER_ID).map((h) => h.date).sort().at(-1);
+    const latestHandovers = handovers.filter((h) => h.by !== CURRENT_USER_ID && h.date === latestDay);
     const byProject = new Map<string, number>();
     entriesFor(todayKey).forEach((e) => byProject.set(e.projectId, (byProject.get(e.projectId) ?? 0) + e.minutes));
 
@@ -75,24 +85,31 @@ export const TodayPage = () => {
                 </Link>
             )}
 
-            {/* Late and Decisions: whole cards clickable (TOD-9) */}
-            <div className="grid gap-4 md:grid-cols-2">
-                <button type="button" onClick={() => nav(late[0] ? `/tasks?open=${late[0].id}` : "/tasks")} className="flex items-center gap-4 rounded-xl bg-primary p-5 text-left shadow-xs ring-1 ring-secondary ring-inset hover:ring-primary">
-                    <FeaturedIcon icon={AlertTriangle} color={late.length ? "error" : "gray"} theme="light" size="lg" />
-                    <div className="flex-1">
-                        <p className="text-sm font-medium text-tertiary">Late</p>
-                        <p className={cx("text-display-xs font-semibold", late.length ? "text-error-primary" : "text-primary")}>{late.length}</p>
-                    </div>
-                    <span className="max-w-48 truncate text-sm text-tertiary">{late[0]?.title ?? "Nothing late"}</span>
-                </button>
-                <button type="button" onClick={() => nav("/inbox?filter=decide")} className="flex items-center gap-4 rounded-xl bg-primary p-5 text-left shadow-xs ring-1 ring-secondary ring-inset hover:ring-primary">
-                    <FeaturedIcon icon={Inbox01} color={decisions.length ? "warning" : "gray"} theme="light" size="lg" />
-                    <div className="flex-1">
-                        <p className="text-sm font-medium text-tertiary">Decisions</p>
-                        <p className="text-display-xs font-semibold text-primary">{decisions.length}</p>
-                    </div>
-                    <span className="max-w-48 truncate text-sm text-tertiary">{decisions[0]?.title ?? "Nothing to decide"}</span>
-                </button>
+            {/* At a glance: Untitled-style metric cards, each opens the page behind it (TOD-9) */}
+            {needsMe.length > 0 && (
+                <Card title={`Needs you (${needsMe.length})`}>
+                    <ul className="flex flex-col divide-y divide-secondary">
+                        {needsMe.map(({ t, tag, color, why }) => (
+                            <li key={t.id + tag}>
+                                <button type="button" onClick={() => nav(`/tasks?open=${t.id}`)} className="flex w-full items-center gap-3 py-2.5 text-left hover:bg-primary_hover">
+                                    <Badge size="sm" color={color}>{tag}</Badge>
+                                    <span className="min-w-0 flex-1">
+                                        <span className="block truncate text-sm font-semibold text-primary">{t.title}</span>
+                                        <span className="block truncate text-xs text-tertiary">{projectById(t.projectId)?.name} · {why}</span>
+                                    </span>
+                                    <ArrowRight className="size-4 shrink-0 text-fg-quaternary" />
+                                </button>
+                            </li>
+                        ))}
+                    </ul>
+                </Card>
+            )}
+
+            <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+                <MetricCard label="Late" value={late.length} tone={late.length ? "error" : "default"} hint={late[0]?.title ?? "Nothing late"} onClick={() => nav(late[0] ? `/tasks?open=${late[0].id}` : "/tasks")} />
+                <MetricCard label="Decisions" value={decisions.length} tone={decisions.length ? "warning" : "default"} hint={decisions[0]?.title ?? "Nothing to decide"} onClick={() => nav("/inbox?filter=decide")} />
+                <MetricCard label="Hours this week" value={fmtMin(weekMin)} hint={`of ${fmtMin(weekExpected)}`} onClick={() => nav("/time")} chart={<Sparkline data={week.map((d) => entriesFor(toKey(d)).reduce((a, e) => a + e.minutes, 0) / 60)} />} />
+                <MetricCard label="My open tasks" value={mine.length} hint={`${mine.filter((t) => t.status === "In progress").length} in progress`} onClick={() => nav("/tasks")} chart={<MiniDonut data={STATUSES.filter((st) => st !== "Done").map((st) => ({ value: mine.filter((t) => t.status === st).length, color: STATUS_COLORS[st] }))} />} />
             </div>
 
             {/* Now (TOD-3) */}
@@ -115,35 +132,30 @@ export const TodayPage = () => {
                 )}
             </section>
 
-            <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
-                <Card title="Next" action={<Link to="/tasks" className="text-sm font-semibold text-brand-secondary">All tasks</Link>}>
-                    <div className="flex flex-col gap-5">
-                        {groups.map(([g, list]) => {
-                            const rows = list.filter(() => shown++ < limit);
-                            if (!rows.length) return null;
-                            return (
-                                <div key={g}>
-                                    <p className={cx("mb-1 text-xs font-semibold uppercase", g === "Late" ? "text-error-primary" : "text-quaternary")}>{g}</p>
-                                    <ul className="divide-y divide-secondary">
-                                        {rows.map((t) => (
-                                            <li key={t.id} className="flex items-center gap-3 py-2.5">
-                                                {t.pinned ? <Pin01 className="size-4 shrink-0 text-fg-brand-secondary" /> : <span className="h-8 w-1 shrink-0 rounded-full" style={{ background: projectById(t.projectId)?.color }} />}
-                                                <button type="button" className="min-w-0 flex-1 text-left" onClick={() => nav(`/tasks?open=${t.id}`)}>
-                                                    <p className="truncate text-sm font-semibold text-primary">{t.title}</p>
-                                                    <p className="text-xs text-tertiary">{projectById(t.projectId)?.name} · {fmtDate(t.due)} · {t.accountable === CURRENT_USER_ID ? "A" : "R"}</p>
-                                                </button>
-                                                <Badge size="sm" color={t.status === "In progress" ? "brand" : "gray"}>{t.status}</Badge>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </div>
-                            );
-                        })}
-                        {ordered.length > 5 && (
-                            <Button size="sm" color="link-color" className="self-start" onClick={() => setMore(!more)}>{more ? "Show less" : "Show 5 more"}</Button>
-                        )}
-                    </div>
-                </Card>
+            <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
+                <TableCard.Root>
+                    <TableCard.Header title="Next" badge={`${ordered.length}`} description="Late first, then pinned, then by due date." contentTrailing={<Button size="sm" color="link-color" href="/tasks">All tasks</Button>} />
+                    <Table aria-label="Next tasks" onRowAction={(k) => nav(`/tasks?open=${k}`)}>
+                        <Table.Header>
+                            <Table.Head id="task" label="Task" isRowHeader className="w-full" />
+                            <Table.Head id="status" label="Status" />
+                        </Table.Header>
+                        <Table.Body items={ordered.slice(0, more ? 20 : 5)}>
+                            {(t) => (
+                                <Table.Row id={t.id} className="cursor-pointer">
+                                    <Table.Cell>
+                                        <div className="flex items-center gap-3">
+                                            {t.pinned ? <Pin01 className="size-4 shrink-0 text-fg-brand-secondary" /> : <span className="h-8 w-1 shrink-0 rounded-full" style={{ background: projectById(t.projectId)?.color }} />}
+                                            <div className="min-w-0"><p className="truncate font-semibold text-primary">{t.title}</p><p className="truncate text-xs text-tertiary">{projectById(t.projectId)?.name} · <span className={cx(t.due < todayKey && "font-semibold text-error-primary")}>{bucket(t)} {fmtDate(t.due).slice(0, 5)}</span> · {t.accountable === CURRENT_USER_ID ? "you sign off" : "you do it"}</p></div>
+                                        </div>
+                                    </Table.Cell>
+                                    <Table.Cell><Badge size="sm" color={t.status === "In progress" ? "brand" : "gray"}>{t.status}</Badge></Table.Cell>
+                                </Table.Row>
+                            )}
+                        </Table.Body>
+                    </Table>
+                    {ordered.length > 5 && <div className="border-t border-secondary px-5 py-3"><Button size="sm" color="link-gray" onClick={() => setMore(!more)}>{more ? "Show less" : "Show 5 more"}</Button></div>}
+                </TableCard.Root>
 
                 <div className="flex flex-col gap-6">
                     <Card title="This week" action={<Link to="/time" className="text-sm font-semibold text-brand-secondary">Time</Link>}>
@@ -154,8 +166,8 @@ export const TodayPage = () => {
                                 const exp = expectedMinutes(me, leaves, d) || 480;
                                 const lv = leaveOn(leaves, CURRENT_USER_ID, k);
                                 return (
-                                    <button key={k} type="button" onClick={() => nav(`/time?tab=week&day=${k}`)} className="flex flex-col items-center gap-1.5 rounded-lg py-2 hover:bg-primary_hover">
-                                        <div className="flex h-20 w-6 items-end overflow-hidden rounded-md bg-secondary">
+                                    <button key={k} type="button" onClick={() => nav(`/time?tab=day`)} className="flex flex-col items-center gap-1.5 rounded-lg py-2 hover:bg-primary_hover">
+                                        <div className="flex h-14 w-5 items-end overflow-hidden rounded-md bg-secondary">
                                             <div className={cx("w-full rounded-md", lv ? "bg-quaternary" : "bg-brand-solid")} style={{ height: lv ? "100%" : `${Math.min(100, (min / exp) * 100)}%` }} />
                                         </div>
                                         <span className={cx("text-xs font-semibold", k === todayKey ? "text-brand-secondary" : "text-secondary")}>{dayName(d)}</span>
@@ -176,11 +188,35 @@ export const TodayPage = () => {
                             <ul className="flex flex-col gap-2">
                                 {meetings.map((m) => (
                                     <li key={m.id} className="flex items-center gap-3 text-sm">
-                                        <span className="w-12 font-semibold text-secondary">{m.start}</span>
-                                        <span className="truncate text-primary">{m.title}</span>
-                                        <span className="ml-auto text-xs text-tertiary">{fmtMin(m.minutes)}</span>
+                                        <div className="min-w-0 flex-1">
+                                            <p className="truncate text-primary">{m.title}</p>
+                                            <p className="text-xs font-medium text-tertiary tabular-nums">{fmtBothZones(m.start)}</p>
+                                        </div>
+                                        <span className="text-xs text-tertiary">{fmtMin(m.minutes)}</span>
                                     </li>
                                 ))}
+                            </ul>
+                        )}
+                    </Card>
+
+                    <Card title="Handover from the team">
+                        {latestHandovers.length === 0 ? <Empty>No handover notes yet.</Empty> : (
+                            <ul className="flex flex-col gap-3">
+                                {latestHandovers.map((h) => {
+                                    const p = personById(h.by);
+                                    return (
+                                        <li key={h.id} className="flex gap-2.5 text-sm">
+                                            <PersonAvatar id={h.by} size="xs" />
+                                            <div className="min-w-0 flex-1">
+                                                <p className="font-semibold text-primary">{p?.name} <span className="font-normal text-tertiary">· {p?.country === "Bangladesh" ? "BD" : "NL"} · {fmtDate(h.date)}</span></p>
+                                                {h.done && <p className="text-secondary">Done: {h.done}</p>}
+                                                {h.doing && <p className="text-tertiary">Next: {h.doing}</p>}
+                                                {h.blocked && <p className="text-warning-primary">Stuck: {h.blocked}</p>}
+                                                {h.question && <p className="font-medium text-brand-secondary">Asks: {h.question}</p>}
+                                            </div>
+                                        </li>
+                                    );
+                                })}
                             </ul>
                         )}
                     </Card>

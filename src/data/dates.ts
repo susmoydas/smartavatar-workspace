@@ -81,3 +81,16 @@ export const workdaysInMonth = (year: number, month: number) => {
 
 /** PRD section 10: 1 person-month = 143.3 hours. */
 export const PERSON_MONTH_HOURS = 143.3;
+
+/** Hours Dhaka is ahead of Amsterdam on a given day (5 in winter, 4 in summer). */
+export const bdOffsetHours = (d: Date = new Date()) => {
+    const h = (tz: string) => Number(new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", hourCycle: "h23" }).format(d));
+    return (h("Asia/Dhaka") - h("Europe/Amsterdam") + 24) % 24;
+};
+
+/** "10:00" Amsterdam time → "10:00 NL · 15:00 BD" so both teams read the same moment. */
+export const fmtBothZones = (hhmm: string, d: Date = new Date()) => {
+    const [h, m] = hhmm.split(":").map(Number);
+    const bd = (h + bdOffsetHours(d)) % 24;
+    return `${hhmm} NL · ${pad(bd)}:${pad(m)} BD`;
+};

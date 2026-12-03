@@ -17,6 +17,8 @@ export interface Person {
     weeklyHours: number;
     approverId?: string;
     about?: string;
+    /** Untitled UI sample photo (falls back to initials). */
+    avatarUrl?: string;
 }
 
 export const PEOPLE: Person[] = [
@@ -30,6 +32,9 @@ export const PEOPLE: Person[] = [
     { id: "emma", name: "Emma de Vries", initials: "EV", jobTitle: "EU project officer", country: "Netherlands", office: "Europe", team: "Projects", role: "member", weeklyHours: 32, approverId: "neeli" },
     { id: "sabbir", name: "Sabbir Rahman", initials: "SR", jobTitle: "Frontend developer", country: "Bangladesh", office: "Bangladesh", team: "Engineering", role: "member", weeklyHours: 40, approverId: "mahbubul" },
 ];
+
+// No stock photos on real staff names: people add their own photo at first sign-in (PRD ACC-5).
+// Until then Untitled's initials avatar is shown.
 
 export const personById = (id?: string) => PEOPLE.find((p) => p.id === id);
 
@@ -150,7 +155,29 @@ export interface Task {
     kind?: "Setup" | "Clarify";
     /** FR-026: repeat. Finishing the task creates the next one with the same RACI. */
     recurrence?: "daily" | "weekly" | "monthly";
+    /** What "done" means for this task, agreed before work starts. */
+    acceptance?: string;
+    /** Set by a Responsible person when they cannot move on; cleared when unblocked. */
+    blocked?: { reason: string; by: string; at: string };
+    /** Review rounds by the Accountable person: approved or changes requested. */
+    reviews?: { at: string; by: string; kind: "approved" | "changes"; text: string }[];
 }
+
+/** End-of-day note from one person, read by the other office the next morning. */
+export interface Handover {
+    id: string;
+    by: string;
+    date: string;
+    done: string;
+    doing: string;
+    blocked: string;
+    question: string;
+}
+
+export const HANDOVERS: Handover[] = [
+    { id: "h1", by: "rafi", date: toKey(addDays(new Date(), -1)), done: "Time entry API: save and edit endpoints merged.", doing: "Month confirm endpoint, about half done.", blocked: "", question: "Should withdrawn months notify the approver?" },
+    { id: "h2", by: "tania", date: toKey(addDays(new Date(), -1)), done: "Homepage mobile layout finished and uploaded.", doing: "Careers page hero.", blocked: "Waiting for final hero copy from NL.", question: "" },
+];
 
 const today = new Date();
 const d = (n: number) => toKey(addDays(today, n));

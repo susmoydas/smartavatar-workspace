@@ -97,7 +97,7 @@ export const WelcomePage = () => {
                         <p className="mt-2 text-md text-tertiary">These are your tasks. Pick one to start with.</p>
                         <div className="mt-8 flex flex-col gap-2">
                             {mine.map((t) => (
-                                <button key={t.id} type="button" onClick={() => setPick(t.id)} className={cx("flex items-center gap-4 rounded-xl p-4 text-left ring-1 ring-inset", pick === t.id ? "bg-brand-primary ring-2 ring-brand" : "ring-secondary hover:bg-primary_hover")}>
+                                <button key={t.id} type="button" onClick={() => setPick(t.id)} className={cx("flex items-center gap-4 rounded-xl p-4 text-left ring-1 ring-inset", pick === t.id ? "bg-brand-primary ring-2 ring-brand-solid" : "ring-secondary hover:bg-primary_hover")}>
                                     <span className="h-10 w-1 rounded-full" style={{ background: projectById(t.projectId)?.color }} />
                                     <span className="min-w-0 flex-1">
                                         <span className="block font-semibold text-primary">{t.title}</span>

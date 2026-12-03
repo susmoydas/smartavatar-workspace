@@ -18,6 +18,8 @@ import {
     type Project,
     type Role,
     TASKS,
+    HANDOVERS,
+    type Handover,
     type Task,
     type TimeEntry,
     personById,
@@ -79,6 +81,18 @@ interface State {
     signedIn: boolean;
     /** FR-084: dashboard layout per person, one for All projects and one per project. */
     dashLayouts: Record<string, DashPanel[]>;
+    /** FR-071: work package freezes, key "projectId|WP2". */
+    freezes: Record<string, Freeze>;
+    handovers: Handover[];
+}
+
+export type FreezeBlock = "new tasks" | "date changes" | "scope changes" | "hours" | "file uploads";
+export interface Freeze {
+    active: boolean;
+    blocks: FreezeBlock[];
+    reason: string;
+    from: string;
+    history: { at: string; by: string; text: string }[];
 }
 
 export interface DashPanel {
@@ -127,6 +141,8 @@ const freshState = (): State => {
         customProjects: [],
         signedIn: false,
         dashLayouts: {},
+        freezes: {},
+        handovers: HANDOVERS,
     };
 };
 
@@ -322,6 +338,15 @@ const useStoreValue = () => {
     const finishSetup = () => update((s) => ({ ...s, setupDone: true, tourDone: true }));
     const finishOnboarding = () => update((s) => ({ ...s, memberOnboarded: true }));
     const addProject = (p: Project) => update((s) => ({ ...s, customProjects: [...s.customProjects, p] }));
+    const setFreeze = (key: string, f: Freeze) => update((s) => ({ ...s, freezes: { ...s.freezes, [key]: f } }));
+    /** True when this task sits in a frozen work package that blocks the given thing. */
+    const isBlocked = (taskId: string | undefined, block: FreezeBlock) => {
+        const t = state.tasks.find((x) => x.id === taskId);
+        if (!t?.wp) return false;
+        const f = state.freezes[`${t.projectId}|${t.wp}`];
+        return !!f && f.active && f.blocks.includes(block) && f.from <= todayKey;
+    };
+    const addHandover = (h: Omit<Handover, "id">) => update((s) => ({ ...s, handovers: [{ ...h, id: newId("h") }, ...s.handovers.filter((x) => !(x.by === h.by && x.date === h.date))] }));
     const setDashLayout = (key: string, panels: DashPanel[]) => update((s) => ({ ...s, dashLayouts: { ...s.dashLayouts, [key]: panels } }));
     const signIn = (role: Role) => update((s) => ({ ...s, signedIn: true, role }));
     const signOut = () => update((s) => ({ ...s, signedIn: false }));
@@ -377,6 +402,9 @@ const useStoreValue = () => {
         addProject,
         signIn,
         setDashLayout,
+        setFreeze,
+        addHandover,
+        isBlocked,
         signOut,
         allProjects,
         reset,

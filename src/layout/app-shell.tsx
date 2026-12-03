@@ -30,6 +30,7 @@ import { Button } from "@/components/base/buttons/button";
 import { PersonAvatar, ProjectDot } from "@/components/app/ui";
 import { AddTimeModal } from "@/components/app/time-widgets";
 import { CURRENT_USER_ID, FILES, INTERNAL_ID, PEOPLE, ROLE_LABEL } from "@/data/mock";
+import { UntitledLogoMinimal } from "@/components/foundations/logo/untitledui-logo-minimal";
 import { useStore } from "@/store/app-store";
 import { cx } from "@/utils/cx";
 
@@ -115,7 +116,7 @@ export const AppShell = () => {
         <div className="flex min-h-dvh bg-secondary_alt">
             <aside className="sticky top-0 hidden h-dvh w-70 shrink-0 flex-col overflow-y-auto border-r border-secondary bg-primary px-4 pt-5 pb-4 lg:flex">
                 <div className="flex items-center gap-2.5 px-2">
-                    <div className="flex size-8 items-center justify-center rounded-lg bg-brand-solid text-sm font-bold text-white">SA</div>
+                    <UntitledLogoMinimal className="size-8" />
                     <div className="min-w-0">
                         <p className="text-md font-semibold text-primary">SmartAvatar</p>
                         <p className="text-xs text-tertiary">Workspace</p>
@@ -211,7 +212,7 @@ export const AppShell = () => {
             {toast && (
                 <div className="fixed bottom-6 left-1/2 z-[60] flex -translate-x-1/2 items-center gap-4 rounded-lg bg-primary-solid px-4 py-3 text-sm font-medium text-white shadow-lg">
                     {toast}
-                    {canUndo && <button type="button" onClick={undo} className="font-semibold text-[#84ADFF] hover:underline">Undo</button>}
+                    {canUndo && <button type="button" onClick={undo} className="font-semibold text-fg-brand-secondary_alt hover:underline">Undo</button>}
                 </div>
             )}
         </div>

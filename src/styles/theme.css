@@ -106,17 +106,18 @@
     --color-alpha-white: rgb(255 255 255);
     --color-alpha-black: rgb(0 0 0);
 
-    --color-brand-50: var(--color-blue-50);
-    --color-brand-100: var(--color-blue-100);
-    --color-brand-200: var(--color-blue-200);
-    --color-brand-300: var(--color-blue-300);
-    --color-brand-400: var(--color-blue-400);
-    --color-brand-500: var(--color-blue-500);
-    --color-brand-600: var(--color-blue-600);
-    --color-brand-700: var(--color-blue-700);
-    --color-brand-800: var(--color-blue-800);
-    --color-brand-900: var(--color-blue-900);
-    --color-brand-950: var(--color-blue-950);
+    --color-brand-25: #FAFEF5;
+    --color-brand-50: #F3FEE7;
+    --color-brand-100: #E3FBCC;
+    --color-brand-200: #D0F8AB;
+    --color-brand-300: #A6EF67;
+    --color-brand-400: #85E13A;
+    --color-brand-500: #66C61C;
+    --color-brand-600: #4CA30D;
+    --color-brand-700: #3B7C0F;
+    --color-brand-800: #326212;
+    --color-brand-900: #2B5314;
+    --color-brand-950: #15290A;
 
     /* LIGHT MODE VARIABLES */
 

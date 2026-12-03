@@ -22,7 +22,7 @@ const lineKey = (e: { projectId: string; taskId?: string; category?: string }) =
 
 export const TimeWeek = () => {
     const s = useStore();
-    const { entries, leaves, me, todayKey, tasks, addEntry, removeEntry, updateEntry, monthRecord, setToast, toastUndo } = s;
+    const { entries, leaves, me, todayKey, tasks, addEntry, removeEntry, updateEntry, monthRecord, setToast, toastUndo, isBlocked } = s;
     const [params] = useSearchParams();
     const start = params.get("day") ? startOfWeek(fromKey(params.get("day")!)) : startOfWeek(new Date(s.now));
     const [offset, setOffset] = useState(0);
@@ -42,6 +42,7 @@ export const TimeWeek = () => {
     const setCell = (l: Line, k: string, raw: string) => {
         if (locked(k)) return setToast("This month is confirmed. Withdraw it in Month to change hours.");
         if (k > maxDay) return setToast("Hours can be logged up to one month ahead.");
+        if (isBlocked(l.taskId, "hours")) return setToast("This work package is frozen for hours (FR-071). Ask the project manager.");
         const hours = raw.trim() === "" ? 0 : Number(raw.replace(",", "."));
         if (Number.isNaN(hours) || hours < 0) return;
         if (Math.round(hours * 2) !== hours * 2) return setToast("Use 30-minute steps, for example 1.5 (not 1.25).");

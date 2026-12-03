@@ -5,14 +5,14 @@
 import { type ReactNode, useRef, useState } from "react";
 import { BarChart10, CheckSquare, ClockStopwatch, DotsGrid, Flag05, Plus, RefreshCw01, XClose } from "@untitledui/icons";
 import { Link, Navigate, useNavigate } from "react-router";
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { BarsChart, DonutChart, STATUS_COLORS, TrendChart } from "@/components/app/charts";
 import { Dialog, Modal, ModalOverlay } from "@/components/application/modals/modal";
 import { Button } from "@/components/base/buttons/button";
 import { ProgressBar } from "@/components/base/progress-indicators/progress-indicators";
 import { Select } from "@/components/base/select/select";
 import { AdminMark, Empty, PageHeader, PersonLine, ProjectDot, StatCard, StatusBadge } from "@/components/app/ui";
 import { addDays, fmtDate, fmtMin, startOfWeek, toKey, weekNumber } from "@/data/dates";
-import { DELIVERABLES, INTERNAL_ID, PEOPLE, PROJECTS, personById, projectById } from "@/data/mock";
+import { DELIVERABLES, INTERNAL_ID, PEOPLE, PROJECTS, STATUSES, personById, projectById } from "@/data/mock";
 import { type DashPanel, useStore } from "@/store/app-store";
 import { cx } from "@/utils/cx";
 import { useApprovalQueue } from "./approvals";
@@ -44,6 +44,28 @@ const useCtx = (scope: string) => {
 };
 
 const PANELS: Record<string, PanelDef> = {
+    status: {
+        title: "Task health",
+        sketch: "Donut of tasks by status, late ones called out",
+        defaultW: 8,
+        minW: 6,
+        render: (c) => {
+            const data = STATUSES.map((st) => ({ name: st, value: c.tasks.filter((t) => t.status === st).length, color: STATUS_COLORS[st] })).filter((d) => d.value);
+            return <DonutChart data={data} centerLabel="Tasks" centerValue={String(c.tasks.length)} height={170} />;
+        },
+    },
+    byproject: {
+        title: "Hours by project, this month",
+        sketch: "Bar per project",
+        defaultW: 16,
+        minW: 8,
+        allOnly: true,
+        render: (c) => {
+            const m = c.todayKey.slice(0, 7);
+            const data = PROJECTS.filter((p) => !p.parentId).map((p) => ({ project: p.name.split(" ")[0], hours: Math.round(c.entries.filter((e) => e.projectId === p.id && e.date.startsWith(m)).reduce((a, e) => a + e.minutes, 0) / 60) })).filter((d) => d.hours);
+            return <BarsChart data={data} x="project" y="hours" />;
+        },
+    },
     numbers: {
         title: "Number cards",
         sketch: "Open tasks, hours this month, deliverables in 30 days, late tasks",
@@ -112,19 +134,9 @@ const PANELS: Record<string, PanelDef> = {
         minW: 8,
         render: (c) => {
             const data = Array.from({ length: 8 }, (_, i) => addDays(c.monday, (i - 7) * 7)).map((w) => ({ week: `W${weekNumber(w)}`, hours: Math.round(c.entries.filter((e) => e.date >= toKey(w) && e.date < toKey(addDays(w, 7))).reduce((a, e) => a + e.minutes, 0) / 60) }));
-            return (
-                <div className="h-60">
-                    <ResponsiveContainer width="100%" height="100%">
-                        <BarChart data={data}>
-                            <CartesianGrid vertical={false} stroke="var(--color-border-secondary)" />
-                            <XAxis dataKey="week" tickLine={false} axisLine={false} fontSize={12} />
-                            <YAxis tickLine={false} axisLine={false} fontSize={12} width={36} />
-                            <Tooltip cursor={{ fill: "var(--color-bg-secondary)" }} />
-                            <Bar dataKey="hours" fill="var(--color-bg-brand-solid)" radius={[6, 6, 0, 0]} />
-                        </BarChart>
-                    </ResponsiveContainer>
-                </div>
-            );
+            const people = new Set(c.entries.map((e) => e.personId)).size || 1;
+            const rows = data.map((d) => ({ ...d, plan: Math.round(people * 36) }));
+            return <TrendChart data={rows} x="week" series={[{ key: "hours", label: "Logged", color: "var(--color-utility-brand-600)" }, { key: "plan", label: "Capacity", color: "var(--color-utility-neutral-400)", dashed: true }]} />;
         },
     },
     timesheets: {
@@ -192,6 +204,42 @@ const PANELS: Record<string, PanelDef> = {
             );
         },
     },
+    bdload: {
+        title: "Bangladesh team workload",
+        sketch: "Open, blocked and waiting tasks per person in the Bangladesh office",
+        defaultW: 12,
+        minW: 8,
+        render: (c) => {
+            const team = PEOPLE.filter((p) => p.country === "Bangladesh" && p.role !== "admin");
+            const rows = team.map((p) => {
+                const mine = c.open.filter((t) => t.responsible.includes(p.id));
+                const blocked = mine.filter((t) => t.blocked).length;
+                const review = mine.filter((t) => t.status === "Locked" || t.status === "In review" || t.status === "Responsible sign-off").length;
+                return { p, active: mine.length - blocked - review, blocked, review, total: mine.length };
+            });
+            const max = Math.max(4, ...rows.map((r) => r.total));
+            return (
+                <div className="flex flex-col gap-2.5">
+                    {rows.map(({ p, active, blocked, review, total }) => (
+                        <div key={p.id} className="flex items-center gap-3 text-xs">
+                            <span className="w-20 truncate text-secondary">{p.name.split(" ")[0]}</span>
+                            <div className="flex h-5 flex-1 overflow-hidden rounded bg-secondary">
+                                <div className="bg-brand-solid" style={{ width: `${(active / max) * 100}%` }} title={`${active} working`} />
+                                <div className="bg-utility-blue-500" style={{ width: `${(review / max) * 100}%` }} title={`${review} with NL for review`} />
+                                <div className="bg-utility-warning-500" style={{ width: `${(blocked / max) * 100}%` }} title={`${blocked} blocked`} />
+                            </div>
+                            <span className="w-6 text-right font-semibold text-primary tabular-nums">{total}</span>
+                        </div>
+                    ))}
+                    <div className="mt-1 flex gap-4 text-xs text-tertiary">
+                        <span className="flex items-center gap-1.5"><span className="size-2 rounded-sm bg-brand-solid" />Working</span>
+                        <span className="flex items-center gap-1.5"><span className="size-2 rounded-sm bg-utility-blue-500" />Waiting for review</span>
+                        <span className="flex items-center gap-1.5"><span className="size-2 rounded-sm bg-utility-warning-500" />Blocked</span>
+                    </div>
+                </div>
+            );
+        },
+    },
     teamload: {
         title: "Team load, 6 weeks",
         sketch: "Open tasks due per person per week",
@@ -218,8 +266,8 @@ const PANELS: Record<string, PanelDef> = {
     },
 };
 
-const DEFAULT: DashPanel[] = ["numbers", "projects", "waiting", "hours", "timesheets", "coming"].map((id) => ({ id, w: PANELS[id].defaultW }));
-const DEFAULT_ONE: DashPanel[] = ["numbers", "hours", "coming", "contracts", "teamload"].map((id) => ({ id, w: PANELS[id].defaultW }));
+const DEFAULT: DashPanel[] = ["numbers", "projects", "status", "hours", "waiting", "bdload", "byproject", "timesheets", "coming"].map((id) => ({ id, w: PANELS[id].defaultW }));
+const DEFAULT_ONE: DashPanel[] = ["numbers", "status", "hours", "coming", "contracts", "teamload"].map((id) => ({ id, w: PANELS[id].defaultW }));
 
 export const DashboardPage = () => {
     const { isManager, todayKey, setToast, dashLayouts, setDashLayout } = useStore();

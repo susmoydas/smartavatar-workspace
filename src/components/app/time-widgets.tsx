@@ -313,7 +313,7 @@ export const ConfirmDayModal = ({ isOpen, onClose, date }: { isOpen: boolean; on
 /* Manual add, only for a day you forgot                               */
 /* ------------------------------------------------------------------ */
 export const AddTimeModal = ({ isOpen, onClose, date: initialDate }: { isOpen: boolean; onClose: () => void; date: string }) => {
-    const { addEntry, tasks, setToast } = useStore();
+    const { addEntry, tasks, setToast, isBlocked } = useStore();
     const [date, setDate] = useState(initialDate);
     const [target, setTarget] = useState<string | null>(null);
     const [minutes, setMinutes] = useState(60);
@@ -347,6 +347,7 @@ export const AddTimeModal = ({ isOpen, onClose, date: initialDate }: { isOpen: b
             projectId = tasks.find((t) => t.id === taskId)?.projectId ?? INTERNAL_ID;
         } else if (target.startsWith("proj:")) projectId = target.slice(5);
         else category = target.slice(4);
+        if (isBlocked(taskId, "hours")) return setToast("This work package is frozen for hours. Ask the project manager.");
         addEntry({ date, projectId, taskId, category, minutes: roundTo30(minutes), note: note || undefined, source: "manual" });
         setToast(`${fmtMin(minutes)} added to ${fmtDate(date)}`);
         setTarget(null);

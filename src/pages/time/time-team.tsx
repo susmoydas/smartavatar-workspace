@@ -3,6 +3,8 @@ import { useState } from "react";
 import { ChevronLeft, ChevronRight, Download01, Mail01 } from "@untitledui/icons";
 import { Badge } from "@/components/base/badges/badges";
 import { Button } from "@/components/base/buttons/button";
+import { Table, TableCard } from "@/components/application/table/table";
+import { StackedBarsChart } from "@/components/app/charts";
 import { Card, PersonLine, Segmented, StatCard } from "@/components/app/ui";
 import { MONTHS, addDays, fmtMin, isWeekend, pad, startOfWeek, toKey } from "@/data/dates";
 import { CURRENT_USER_ID, PEOPLE, PROJECTS, projectById } from "@/data/mock";
@@ -109,70 +111,50 @@ export const TimeTeam = () => {
                 <StatCard label="Days without hours" value={missingPeople} hint="People with gaps" tone={missingPeople ? "error" : "default"} />
             </div>
 
-            <Card padded={false} className="overflow-hidden">
-                <div className="overflow-x-auto">
-                    <table className="w-full min-w-[920px] text-sm">
-                        <thead className="bg-secondary text-left text-xs font-semibold text-tertiary">
-                            <tr>
-                                <th className="px-5 py-3">Person</th>
-                                <th className="px-4 py-3">Hours</th>
-                                <th className="px-4 py-3">Split by project</th>
-                                <th className="px-4 py-3">Days missing</th>
-                                <th className="px-4 py-3">Status</th>
-                                <th className="px-4 py-3" />
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {groups.filter(([, rs]) => rs.length).map(([name, rs]) => (
-                                <FragmentRows key={name} name={name} rows={rs} act={act} />
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
+            <Card title="Hours per person, split by project">
+                <StackedBarsChart
+                    horizontal
+                    height={Math.max(220, rows.length * 34)}
+                    x="name"
+                    data={rows.map((r) => ({ name: r.p.name.split(" ")[0], ...Object.fromEntries(r.split.map((s) => [s.id, Math.round(s.min / 60)])) }))}
+                    series={PROJECTS.filter((pr) => rows.some((r) => r.split.some((s) => s.id === pr.id))).map((pr) => ({ key: pr.id, label: pr.name, color: pr.color }))}
+                />
             </Card>
+            {groups.filter(([, rs]) => rs.length).map(([name, rs]) => (
+                <TableCard.Root key={name}>
+                    <TableCard.Header title={name} badge={`${rs.length} ${rs.length === 1 ? "person" : "people"}`} />
+                    <Table aria-label={`Team time, ${name}`}>
+                        <Table.Header>
+                            <Table.Head id="person" label="Person" isRowHeader className="w-full" />
+                            <Table.Head id="hours" label="Hours" />
+                            <Table.Head id="split" label="Split by project" />
+                            <Table.Head id="missing" label="Days missing" />
+                            <Table.Head id="status" label="Status" />
+                            <Table.Head id="act" />
+                        </Table.Header>
+                        <Table.Body items={rs.map((r) => ({ ...r, id: r.p.id }))}>
+                            {(r) => (
+                                <Table.Row id={r.id}>
+                                    <Table.Cell><PersonLine id={r.p.id} sub={`${r.p.jobTitle} · ${r.p.country}`} /></Table.Cell>
+                                    <Table.Cell className="font-semibold text-primary">{fmtMin(r.total)}</Table.Cell>
+                                    <Table.Cell>
+                                        <div className="flex h-2 w-44 overflow-hidden rounded-full bg-secondary">
+                                            {r.split.map((s) => <div key={s.id} style={{ width: `${(s.min / Math.max(1, r.total)) * 100}%`, background: projectById(s.id)?.color }} title={`${projectById(s.id)?.name}: ${fmtMin(s.min)}`} />)}
+                                        </div>
+                                    </Table.Cell>
+                                    <Table.Cell>{r.missing ? <Badge size="sm" color="warning">{r.missing} {r.missing === 1 ? "day" : "days"}</Badge> : <span className="text-quaternary">–</span>}</Table.Cell>
+                                    <Table.Cell><Badge size="sm" color={r.rec.status === "Approved" ? "success" : r.rec.status === "Confirmed" ? "brand" : r.rec.status === "Sent" ? "warning" : "gray"}>{r.rec.status === "Open" ? "Not sent" : r.rec.status}</Badge></Table.Cell>
+                                    <Table.Cell className="text-right">{act(r)}</Table.Cell>
+                                </Table.Row>
+                            )}
+                        </Table.Body>
+                    </Table>
+                </TableCard.Root>
+            ))}
         </div>
     );
 };
 
-const FragmentRows = ({ name, rows, act }: { name: string; rows: { p: (typeof PEOPLE)[number]; total: number; split: { id: string; min: number }[]; missing: number; rec: { status: string } }[]; act: (r: never) => React.ReactNode }) => (
-    <>
-        <tr className="border-t border-secondary bg-secondary_alt">
-            <td colSpan={6} className="px-5 py-2 text-xs font-semibold text-secondary">
-                {name} · {rows.length} {rows.length === 1 ? "person" : "people"}
-            </td>
-        </tr>
-        {rows.map((r) => (
-            <tr key={name + r.p.id} className="border-t border-secondary">
-                <td className="px-5 py-3">
-                    <PersonLine id={r.p.id} sub={`${r.p.jobTitle} · ${r.p.country}`} />
-                </td>
-                <td className="px-4 py-3 font-semibold text-primary">{fmtMin(r.total)}</td>
-                <td className="px-4 py-3">
-                    <div className="flex h-2 w-52 overflow-hidden rounded-full bg-secondary">
-                        {r.split.map((s) => (
-                            <div key={s.id} style={{ width: `${(s.min / Math.max(1, r.total)) * 100}%`, background: projectById(s.id)?.color }} title={`${projectById(s.id)?.name}: ${fmtMin(s.min)}`} />
-                        ))}
-                    </div>
-                </td>
-                <td className="px-4 py-3">
-                    {r.missing ? (
-                        <Badge size="sm" color="warning">
-                            {r.missing} {r.missing === 1 ? "day" : "days"}
-                        </Badge>
-                    ) : (
-                        <span className="text-quaternary">–</span>
-                    )}
-                </td>
-                <td className="px-4 py-3">
-                    <Badge size="sm" color={r.rec.status === "Approved" ? "success" : r.rec.status === "Confirmed" ? "brand" : r.rec.status === "Sent" ? "warning" : "gray"}>
-                        {r.rec.status === "Open" ? "Not sent" : r.rec.status}
-                    </Badge>
-                </td>
-                <td className="px-4 py-3 text-right">{act(r as never)}</td>
-            </tr>
-        ))}
-    </>
-);
 
 export const TimeBreakdown = () => {
     const { entries, setToast } = useStore();

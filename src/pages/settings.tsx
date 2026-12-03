@@ -4,6 +4,7 @@ import { Mail01, Shield01 } from "@untitledui/icons";
 import { Button } from "@/components/base/buttons/button";
 import { Select } from "@/components/base/select/select";
 import { Toggle } from "@/components/base/toggle/toggle";
+import { Table, TableCard } from "@/components/application/table/table";
 import { AdminMark, Card, PageHeader, Segmented } from "@/components/app/ui";
 import { useTheme } from "@/providers/theme-provider";
 import { useStore } from "@/store/app-store";
@@ -48,21 +49,27 @@ export const SettingsPage = () => {
                 </div>
             )}
             {tab === "notifications" && (
-                <Card padded={false} className="overflow-hidden">
-                    <table className="w-full text-sm">
-                        <thead className="bg-secondary text-left text-xs font-semibold text-tertiary"><tr><th className="px-5 py-3">Event</th><th className="px-4 py-3">In app</th><th className="px-4 py-3">Email</th><th className="px-4 py-3">Teams</th></tr></thead>
-                        <tbody>
-                            {EVENTS.map((e, i) => (
-                                <tr key={e[0]} className="border-t border-secondary">
-                                    <td className="px-5 py-3 font-medium text-primary">{e[0]}</td>
+                <TableCard.Root>
+                    <TableCard.Header title="Notifications" description="Pick where each event reaches you. Month reminders cannot be switched off." />
+                    <Table aria-label="Notification channels">
+                        <Table.Header>
+                            <Table.Head id="event" label="Event" isRowHeader className="w-full" />
+                            <Table.Head id="app" label="In app" />
+                            <Table.Head id="email" label="Email" />
+                            <Table.Head id="teams" label="Teams" />
+                        </Table.Header>
+                        <Table.Body items={EVENTS.map((e, i) => ({ id: e[0], i }))}>
+                            {(row) => (
+                                <Table.Row id={row.id}>
+                                    <Table.Cell className="font-medium text-primary">{row.id}</Table.Cell>
                                     {[0, 1, 2].map((c) => (
-                                        <td key={c} className="px-4 py-3"><Toggle aria-label={`${e[0]} channel ${c}`} isSelected={prefs[i][c]} onChange={(v) => setPrefs(prefs.map((r, ri) => (ri === i ? r.map((x, ci) => (ci === c ? v : x)) : r)))} /></td>
+                                        <Table.Cell key={c}><Toggle aria-label={`${row.id} channel ${c}`} isSelected={prefs[row.i][c]} onChange={(v) => setPrefs(prefs.map((r, ri) => (ri === row.i ? r.map((x, ci) => (ci === c ? v : x)) : r)))} /></Table.Cell>
                                     ))}
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </Card>
+                                </Table.Row>
+                            )}
+                        </Table.Body>
+                    </Table>
+                </TableCard.Root>
             )}
             {tab === "connections" && (
                 <Card title="Your connections">

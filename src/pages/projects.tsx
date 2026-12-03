@@ -9,9 +9,12 @@ import { Input } from "@/components/base/input/input";
 import { Select } from "@/components/base/select/select";
 import { ProgressBar } from "@/components/base/progress-indicators/progress-indicators";
 import { AvatarStack, Card, Empty, PageHeader, PersonLine, Segmented, StatCard, StatusBadge } from "@/components/app/ui";
-import { PERSON_MONTH_HOURS, fmtDate, fmtMin } from "@/data/dates";
-import { CURRENT_USER_ID, DELIVERABLES, FILES, INTERNAL_ID, type Project, RISKS, personById, projectById } from "@/data/mock";
-import { useStore } from "@/store/app-store";
+import { PERSON_MONTH_HOURS, addDays, fmtDate, fmtMin, startOfWeek, toKey } from "@/data/dates";
+import { BarsChart, DonutChart, STATUS_COLORS, StackedBarsChart } from "@/components/app/charts";
+import { CURRENT_USER_ID, DELIVERABLES, FILES, INTERNAL_ID, type Project, RISKS, STATUSES, personById, projectById } from "@/data/mock";
+import { type FreezeBlock, useStore } from "@/store/app-store";
+import { Table, TableCard } from "@/components/application/table/table";
+import { Checkbox } from "@/components/base/checkbox/checkbox";
 import { cx } from "@/utils/cx";
 
 const progress = (tasks: { status: string }[]) => (tasks.length ? Math.round((tasks.filter((t) => t.status === "Done").length / tasks.length) * 100) : 0);
@@ -73,6 +76,7 @@ export const ProjectDetailPage = () => {
     const p = allProjects.find((x) => x.id === id) ?? projectById(id);
     const [tab, setTab] = useState<PTab>("overview");
     const [more, setMore] = useState<MoreTab>("partners");
+    const nav = useNavigate();
     if (!p) return <Empty>Project not found.</Empty>;
     const parent = p.parentId ? allProjects.find((x) => x.id === p.parentId) : undefined;
     const isMember = isAdmin || p.members.includes(CURRENT_USER_ID);
@@ -119,6 +123,8 @@ export const ProjectDetailPage = () => {
                     </div>
                     <div className="grid gap-6 lg:grid-cols-2">
                         <Card title="About"><p className="text-sm text-secondary">{p.description}</p>{p.chargeableFrom && <p className="mt-3 text-sm text-tertiary">Chargeable from {fmtDate(p.chargeableFrom)}. Hours logged before that are kept but not chargeable.</p>}</Card>
+                        <Card title="Task health"><DonutChart data={STATUSES.map((st) => ({ name: st, value: pt.filter((t) => t.status === st).length, color: STATUS_COLORS[st] })).filter((d) => d.value)} centerLabel="Tasks" centerValue={String(pt.length)} height={160} /></Card>
+                        <Card title="Hours per week"><BarsChart height={180} x="week" y="hours" data={Array.from({ length: 8 }, (_, i) => { const w = addDays(startOfWeek(new Date()), (i - 7) * 7); return { week: fmtDate(w).slice(0, 5), hours: Math.round(entries.filter((e) => e.projectId === p.id && e.date >= toKey(w) && e.date < toKey(addDays(w, 7))).reduce((a, e) => a + e.minutes, 0) / 60) }; })} /></Card>
                         {!parent && <SubprojectsCard p={p} />}
                         <Card title="Coming up">
                             <div className="flex flex-col gap-2">
@@ -139,21 +145,29 @@ export const ProjectDetailPage = () => {
 
             {tab === "work" && (
                 <div className="flex flex-col gap-6">
-                <Card padded={false} className="overflow-hidden">
-                    <table className="w-full text-sm">
-                        <tbody>
-                            {pt.map((t) => (
-                                <tr key={t.id} className="border-t border-secondary first:border-0">
-                                    <td className="px-5 py-3"><Link to={`/tasks?open=${t.id}`} className="font-semibold text-primary hover:underline">{t.title}</Link></td>
-                                    <td className="px-4 py-3 text-tertiary">{t.wp ?? "–"}</td>
-                                    <td className="px-4 py-3"><StatusBadge status={t.status !== "Done" && t.due < todayKey ? "Late" : t.status} /></td>
-                                    <td className="px-4 py-3 text-secondary">{fmtDate(t.due)}</td>
-                                    <td className="px-4 py-3"><AvatarStack ids={t.responsible} /></td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </Card>
+                <TableCard.Root>
+                    <TableCard.Header title="Tasks" badge={`${pt.length}`} />
+                    <Table aria-label="Project tasks" onRowAction={(k) => nav(`/tasks?open=${k}`)}>
+                        <Table.Header>
+                            <Table.Head id="title" label="Task" isRowHeader className="w-full" />
+                            <Table.Head id="wp" label="WP" />
+                            <Table.Head id="status" label="Status" />
+                            <Table.Head id="due" label="Due" />
+                            <Table.Head id="r" label="Responsible" />
+                        </Table.Header>
+                        <Table.Body items={pt}>
+                            {(t) => (
+                                <Table.Row id={t.id} className="cursor-pointer">
+                                    <Table.Cell className="font-semibold text-primary">{t.title}</Table.Cell>
+                                    <Table.Cell>{t.wp ?? "–"}</Table.Cell>
+                                    <Table.Cell><StatusBadge status={t.status !== "Done" && t.due < todayKey ? "Late" : t.status} /></Table.Cell>
+                                    <Table.Cell className="whitespace-nowrap">{fmtDate(t.due)}</Table.Cell>
+                                    <Table.Cell><AvatarStack ids={t.responsible} /></Table.Cell>
+                                </Table.Row>
+                            )}
+                        </Table.Body>
+                    </Table>
+                </TableCard.Root>
                 <h3 className="text-md font-semibold text-primary">Plan</h3>
                 <PlanTab p={p} />
                 </div>
@@ -197,16 +211,33 @@ export const ProjectDetailPage = () => {
                     </div>
                 </Card>
                 <p className="text-sm text-tertiary">Flow: every Responsible approves, the version locks, the Accountable approves and marks it sent, and the PM records EC acceptance. A deliverable without a file cannot be sent.</p>
-                <Card padded={false} className="overflow-hidden">
-                    <table className="w-full text-sm">
-                        <thead className="bg-secondary text-left text-xs font-semibold text-tertiary"><tr><th className="px-5 py-3">Code</th><th className="px-4 py-3">Title</th><th className="px-4 py-3">WP</th><th className="px-4 py-3">Type</th><th className="px-4 py-3">Level</th><th className="px-4 py-3">Due</th><th className="px-4 py-3">Stage</th></tr></thead>
-                        <tbody>
-                            {DELIVERABLES.filter((d) => d.projectId === p.id).map((d) => (
-                                <tr key={d.code} className="border-t border-secondary"><td className="px-5 py-3 font-semibold text-primary">{d.code}</td><td className="px-4 py-3 text-secondary">{d.title}</td><td className="px-4 py-3 text-tertiary">{d.wp}</td><td className="px-4 py-3 text-tertiary">{d.type}</td><td className="px-4 py-3 text-tertiary">{d.level}</td><td className="px-4 py-3 text-secondary">{fmtDate(d.due)}</td><td className="px-4 py-3"><StatusBadge status={d.stage} /></td></tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </Card>
+                <TableCard.Root>
+                    <TableCard.Header title="Deliverables" badge={`${DELIVERABLES.filter((d) => d.projectId === p.id).length}`} />
+                    <Table aria-label="Deliverables">
+                        <Table.Header>
+                            <Table.Head id="code" label="Code" isRowHeader />
+                            <Table.Head id="title" label="Title" className="w-full" />
+                            <Table.Head id="wp" label="WP" />
+                            <Table.Head id="type" label="Type" />
+                            <Table.Head id="level" label="Level" />
+                            <Table.Head id="due" label="Due" />
+                            <Table.Head id="stage" label="Stage" />
+                        </Table.Header>
+                        <Table.Body items={DELIVERABLES.filter((d) => d.projectId === p.id).map((d) => ({ ...d, id: d.code }))}>
+                            {(d) => (
+                                <Table.Row id={d.id}>
+                                    <Table.Cell className="font-semibold text-primary">{d.code}</Table.Cell>
+                                    <Table.Cell>{d.title}</Table.Cell>
+                                    <Table.Cell>{d.wp}</Table.Cell>
+                                    <Table.Cell>{d.type}</Table.Cell>
+                                    <Table.Cell>{d.level}</Table.Cell>
+                                    <Table.Cell className="whitespace-nowrap">{fmtDate(d.due)}</Table.Cell>
+                                    <Table.Cell><StatusBadge status={d.stage} /></Table.Cell>
+                                </Table.Row>
+                            )}
+                        </Table.Body>
+                    </Table>
+                </TableCard.Root>
                 </div>
             )}
 
@@ -294,7 +325,11 @@ export const ProjectDetailPage = () => {
 };
 
 const PlanTab = ({ p }: { p: Project }) => {
-    const { entries } = useStore();
+    const { entries, tasks, freezes, setFreeze, isManager, todayKey, setToast } = useStore();
+    const [freezeFor, setFreezeFor] = useState<string | null>(null);
+    const [blocks, setBlocks] = useState<FreezeBlock[]>([]);
+    const [reason, setReason] = useState("");
+    const [from, setFrom] = useState(todayKey);
     if (p.type !== "eu")
         return (
             <div className="grid gap-4 md:grid-cols-3">
@@ -303,26 +338,89 @@ const PlanTab = ({ p }: { p: Project }) => {
                 ))}
             </div>
         );
+    const actualOf = (code: string) => {
+        const ids = new Set(tasks.filter((t) => t.projectId === p.id && t.wp === code).map((t) => t.id));
+        return Math.round((entries.filter((e) => e.taskId && ids.has(e.taskId)).reduce((a, e) => a + e.minutes, 0) / 60 / PERSON_MONTH_HOURS) * 100) / 100;
+    };
+    const editing = freezeFor ? p.workPackages.find((w) => w.code === freezeFor) : undefined;
+    const current = freezeFor ? freezes[`${p.id}|${freezeFor}`] : undefined;
     return (
-        <Card padded={false} className="overflow-hidden">
-            <table className="w-full text-sm">
-                <thead className="bg-secondary text-left text-xs font-semibold text-tertiary"><tr><th className="px-5 py-3">WP</th><th className="px-4 py-3">Title</th><th className="px-4 py-3">Lead</th><th className="px-4 py-3">Dates</th><th className="px-4 py-3">Plan vs actual (person-months)</th></tr></thead>
-                <tbody>
-                    {p.workPackages.map((w) => {
-                        const actual = entries.filter((e) => e.projectId === p.id && (e.taskId ? true : false)).reduce((a, e) => a + e.minutes, 0) / 60 / PERSON_MONTH_HOURS / Math.max(1, p.workPackages.length);
-                        return (
-                            <tr key={w.code} className="border-t border-secondary">
-                                <td className="px-5 py-3 font-semibold text-primary">{w.code}</td>
-                                <td className="px-4 py-3"><p className="font-medium text-secondary" title={w.title}>{w.shortName}</p><p className="text-xs text-tertiary">{w.title}</p></td>
-                                <td className="px-4 py-3 text-secondary">{personById(w.lead)?.name}</td>
-                                <td className="px-4 py-3 text-tertiary">{fmtDate(w.start)} to {fmtDate(w.end)}</td>
-                                <td className="px-4 py-3"><div className="flex items-center gap-2"><div className="h-2 w-32 rounded-full bg-secondary"><div className="h-2 rounded-full" style={{ width: `${Math.min(100, (actual / w.personMonths) * 100)}%`, background: p.color }} /></div><span className="text-xs text-tertiary">{actual.toFixed(1)} / {w.personMonths}</span></div></td>
-                            </tr>
-                        );
-                    })}
-                </tbody>
-            </table>
-        </Card>
+        <div className="flex flex-col gap-6">
+            <Card title="Plan against actual, person-months">
+                <StackedBarsChart
+                    unit=" PM"
+                    height={220}
+                    x="wp"
+                    data={p.workPackages.map((w) => ({ wp: w.code, actual: actualOf(w.code), left: Math.max(0, Math.round((w.personMonths - actualOf(w.code)) * 100) / 100) }))}
+                    series={[{ key: "actual", label: "Used", color: "var(--color-utility-brand-600)" }, { key: "left", label: "Planned, not used yet", color: "var(--color-utility-neutral-300)" }]}
+                />
+            </Card>
+            <TableCard.Root>
+                <TableCard.Header title="Work packages" badge={`${p.workPackages.length}`} description="Freeze shows a Frozen label and blocks only what you tick." />
+                <Table aria-label="Work packages">
+                    <Table.Header>
+                        <Table.Head id="wp" label="WP" isRowHeader />
+                        <Table.Head id="title" label="Title" className="w-full" />
+                        <Table.Head id="lead" label="Lead" />
+                        <Table.Head id="dates" label="Dates" />
+                        <Table.Head id="freeze" label="" />
+                    </Table.Header>
+                    <Table.Body items={p.workPackages.map((w) => ({ ...w, id: w.code }))}>
+                        {(w) => {
+                            const f = freezes[`${p.id}|${w.code}`];
+                            return (
+                                <Table.Row id={w.id}>
+                                    <Table.Cell className="font-semibold text-primary">{w.code}</Table.Cell>
+                                    <Table.Cell>
+                                        <p className="font-medium text-secondary" title={w.title}>{w.shortName} {f?.active && <Badge size="sm" color="blue">Frozen{f.blocks.length ? `: ${f.blocks.join(", ")}` : ""}</Badge>}</p>
+                                        <p className="text-xs text-tertiary">{w.title}</p>
+                                    </Table.Cell>
+                                    <Table.Cell><PersonLine id={w.lead} sub={`${w.personMonths} person-months`} /></Table.Cell>
+                                    <Table.Cell className="whitespace-nowrap text-tertiary">{fmtDate(w.start)} to {fmtDate(w.end)}</Table.Cell>
+                                    <Table.Cell className="text-right">{isManager && <Button size="sm" color="secondary" onClick={() => { setFreezeFor(w.code); setBlocks(f?.blocks ?? []); setReason(""); setFrom(todayKey); }}>{f?.active ? "Unfreeze" : "Freeze"}</Button>}</Table.Cell>
+                                </Table.Row>
+                            );
+                        }}
+                    </Table.Body>
+                </Table>
+            </TableCard.Root>
+
+            {editing && (
+                <Card title={`${current?.active ? "Unfreeze" : "Freeze"} ${editing.code} · ${editing.shortName}`}>
+                    {!current?.active && (
+                        <>
+                            <p className="text-sm text-tertiary">Tick what to block. With nothing ticked only the Frozen label shows.</p>
+                            <div className="mt-3 flex flex-wrap gap-4">
+                                {(["new tasks", "date changes", "scope changes", "hours", "file uploads"] as FreezeBlock[]).map((b) => (
+                                    <Checkbox key={b} label={b.charAt(0).toUpperCase() + b.slice(1)} isSelected={blocks.includes(b)} onChange={(v) => setBlocks(v ? [...blocks, b] : blocks.filter((x) => x !== b))} />
+                                ))}
+                            </div>
+                            <label className="mt-4 flex w-56 flex-col gap-1.5"><span className="text-sm font-medium text-secondary">Effective date</span><input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="rounded-lg px-3 py-2 text-sm shadow-xs ring-1 ring-primary ring-inset" /></label>
+                        </>
+                    )}
+                    <div className="mt-4"><Input label="Reason (required)" value={reason} onChange={setReason} /></div>
+                    <div className="mt-4 flex gap-2">
+                        <Button color="secondary" onClick={() => setFreezeFor(null)}>Cancel</Button>
+                        <Button
+                            isDisabled={!reason}
+                            onClick={() => {
+                                const hist = [...(current?.history ?? []), { at: todayKey, by: CURRENT_USER_ID, text: current?.active ? `Unfrozen: ${reason}` : `Frozen from ${fmtDate(from)}${blocks.length ? `, blocking ${blocks.join(", ")}` : ", label only"}: ${reason}` }];
+                                setFreeze(`${p.id}|${editing.code}`, current?.active ? { ...current, active: false, history: hist } : { active: true, blocks, reason, from, history: hist });
+                                setToast(current?.active ? `${editing.code} unfrozen` : `${editing.code} frozen`);
+                                setFreezeFor(null);
+                            }}
+                        >
+                            {current?.active ? "Unfreeze" : "Freeze"}
+                        </Button>
+                    </div>
+                    {current?.history.length ? (
+                        <ol className="mt-5 border-t border-secondary pt-3 text-sm text-tertiary">
+                            {current.history.map((h, i) => <li key={i}>{fmtDate(h.at)} · {personById(h.by)?.name}: {h.text}</li>)}
+                        </ol>
+                    ) : null}
+                </Card>
+            )}
+        </div>
     );
 };
 

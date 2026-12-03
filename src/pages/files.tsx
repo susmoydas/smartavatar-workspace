@@ -1,7 +1,10 @@
 // Files (PRD section 17): stored in SharePoint, one folder per project, searchable.
 import { useState } from "react";
-import { File04, Folder, SearchLg, Upload01 } from "@untitledui/icons";
+import { Folder, SearchLg, Upload01 } from "@untitledui/icons";
 import { Button } from "@/components/base/buttons/button";
+import { Badge } from "@/components/base/badges/badges";
+import { Table, TableCard } from "@/components/application/table/table";
+import { FileIcon } from "@untitledui/file-icons";
 import { Card, PageHeader, ProjectTag } from "@/components/app/ui";
 import { fmtDate } from "@/data/dates";
 import { FILES, PROJECTS, personById } from "@/data/mock";
@@ -18,7 +21,7 @@ export const FilesPage = () => {
                 <SearchLg className="size-4 text-fg-quaternary" />
                 <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search file names and contents" className="w-full bg-transparent text-sm outline-none" />
             </label>
-            <div className="grid gap-6 xl:grid-cols-[260px_1fr]">
+            <div className="grid gap-6 xl:grid-cols-[220px_minmax(0,1fr)]">
                 <Card title="Project folders">
                     <div className="flex flex-col gap-1">
                         {PROJECTS.filter((p) => p.id !== "internal").map((p) => (
@@ -26,22 +29,29 @@ export const FilesPage = () => {
                         ))}
                     </div>
                 </Card>
-                <Card padded={false} className="overflow-hidden">
-                    <table className="w-full text-sm">
-                        <thead className="bg-secondary text-left text-xs font-semibold text-tertiary"><tr><th className="px-5 py-3">Name</th><th className="px-4 py-3">Project</th><th className="px-4 py-3">Version</th><th className="px-4 py-3">Updated</th><th className="px-4 py-3">Size</th></tr></thead>
-                        <tbody>
-                            {list.map((f) => (
-                                <tr key={f.id} className="border-t border-secondary">
-                                    <td className="px-5 py-3"><span className="flex items-center gap-2 font-semibold text-primary"><File04 className="size-4 text-fg-quaternary" />{f.name}</span><span className="text-xs text-tertiary">{f.folder}</span></td>
-                                    <td className="px-4 py-3"><ProjectTag id={f.projectId} /></td>
-                                    <td className="px-4 py-3 text-secondary">v{f.version}</td>
-                                    <td className="px-4 py-3 text-secondary">{fmtDate(f.at)} · {personById(f.by)?.name}</td>
-                                    <td className="px-4 py-3 text-tertiary">{f.size}</td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </Card>
+                <TableCard.Root>
+                    <TableCard.Header title="All files" badge={`${list.length}`} description="Stored in SharePoint. Same name again = new version." />
+                    <Table aria-label="Files">
+                        <Table.Header>
+                            <Table.Head id="name" label="Name" isRowHeader className="w-full" />
+                            <Table.Head id="project" label="Project" />
+                            <Table.Head id="version" label="Version" />
+                            <Table.Head id="updated" label="Updated" />
+                            <Table.Head id="size" label="Size" />
+                        </Table.Header>
+                        <Table.Body items={list}>
+                            {(f) => (
+                                <Table.Row id={f.id}>
+                                    <Table.Cell><span className="flex items-center gap-3"><FileIcon type={f.name.split(".").pop() ?? "pdf"} variant="default" className="size-9 shrink-0" /><span><span className="block font-semibold text-primary">{f.name}</span><span className="text-xs text-tertiary">{f.folder}</span></span></span></Table.Cell>
+                                    <Table.Cell><ProjectTag id={f.projectId} /></Table.Cell>
+                                    <Table.Cell><Badge size="sm" type="modern" color="gray">v{f.version}</Badge></Table.Cell>
+                                    <Table.Cell><span className="block whitespace-nowrap">{fmtDate(f.at)}</span><span className="text-xs text-tertiary">{personById(f.by)?.name}</span></Table.Cell>
+                                    <Table.Cell className="whitespace-nowrap">{f.size}</Table.Cell>
+                                </Table.Row>
+                            )}
+                        </Table.Body>
+                    </Table>
+                </TableCard.Root>
             </div>
         </>
     );
