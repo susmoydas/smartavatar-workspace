@@ -3,7 +3,7 @@
 //  - one end-of-day card that is already filled in, confirmed with one click,
 //  - a small manual form only for days you forgot.
 import { useMemo, useState } from "react";
-import { Calendar, Check, Clock, PauseCircle, PlayCircle, Plus, SearchLg, SwitchHorizontal01, XClose } from "@untitledui/icons";
+import { Calendar, Check, Clock, PauseCircle, PlayCircle, Plus, SearchLg, SwitchHorizontal01, XClose } from "@/icons";
 import { Dialog, Modal, ModalOverlay } from "@/components/application/modals/modal";
 import { Badge } from "@/components/base/badges/badges";
 import { Button } from "@/components/base/buttons/button";
@@ -12,6 +12,7 @@ import { fmtDate, fmtMin, roundTo30 } from "@/data/dates";
 import { CURRENT_USER_ID, INTERNAL_CATEGORIES, INTERNAL_ID, PROJECTS, projectById } from "@/data/mock";
 import { type DraftLine, useStore } from "@/store/app-store";
 import { cx } from "@/utils/cx";
+import { VoiceField } from "@/components/app/voice";
 
 export const useEntryLabel = () => {
     const { tasks } = useStore();
@@ -388,7 +389,7 @@ export const AddTimeModal = ({ isOpen, onClose, date: initialDate }: { isOpen: b
                             <span className="flex text-sm font-medium text-secondary">
                                 Work note <span className="ml-auto font-normal text-tertiary">{note.length}/140 · optional</span>
                             </span>
-                            <input value={note} maxLength={140} onChange={(e) => setNote(e.target.value)} placeholder="What did you do?" className="rounded-lg px-3 py-2 text-sm text-primary shadow-xs ring-1 ring-primary outline-none ring-inset focus:ring-2 focus:ring-brand" />
+                            <VoiceField><input value={note} maxLength={140} onChange={(e) => setNote(e.target.value)} placeholder="What did you do?" className="rounded-lg px-3 py-2 text-sm text-primary shadow-xs ring-1 ring-primary outline-none ring-inset focus:ring-2 focus:ring-brand" /></VoiceField>
                         </label>
                         {chargeNote && <p className="rounded-lg bg-warning-primary px-3 py-2 text-sm text-warning-primary">{chargeNote}</p>}
                     </div>

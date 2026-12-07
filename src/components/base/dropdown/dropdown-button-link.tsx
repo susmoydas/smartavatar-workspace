@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronDown, Trash01 } from "@untitledui/icons";
+import { ChevronDown, Trash01 } from "@/icons";
 import { Button as AriaButton } from "react-aria-components";
 import { Dropdown } from "@/components/base/dropdown/dropdown";
 import { cx } from "@/utils/cx";

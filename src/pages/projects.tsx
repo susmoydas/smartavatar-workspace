@@ -1,7 +1,7 @@
 // Projects (PRD sections 12 to 15): portfolio list and a project page with tabs.
 // EU projects show work packages, deliverables and partners; internal projects use phases.
 import { useState } from "react";
-import { File04, Plus, Shield01 } from "@untitledui/icons";
+import { File04, Plus, Shield01 } from "@/icons";
 import { Link, useNavigate, useParams } from "react-router";
 import { Badge } from "@/components/base/badges/badges";
 import { Button } from "@/components/base/buttons/button";

@@ -2,7 +2,7 @@
 // Bulk edit follows the same rules as one edit: a task the person may not change is skipped, and the
 // result says how many and why (SRS 9.2).
 import { useState } from "react";
-import { Check, Copy01, LayoutAlt01, XClose } from "@untitledui/icons";
+import { Check, Copy01, LayoutAlt01, XClose } from "@/icons";
 import { Dialog, Modal, ModalOverlay } from "@/components/application/modals/modal";
 import { Button } from "@/components/base/buttons/button";
 import { Table, TableCard } from "@/components/application/table/table";

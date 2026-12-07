@@ -1,4 +1,4 @@
-import { ChevronDown } from "@untitledui/icons";
+import { ChevronDown } from "@/icons";
 import { SubmenuTrigger } from "react-aria-components";
 import { Button } from "@/components/base/buttons/button";
 import { Dropdown } from "@/components/base/dropdown/dropdown";

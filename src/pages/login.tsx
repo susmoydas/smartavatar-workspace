@@ -2,7 +2,7 @@
 // product preview on the right. Microsoft is offered as the company sign-in (PRD ACC-1).
 // Prototype: any email signs you in; an email with "admin" opens the admin view, "pm" the project manager view.
 import { useState } from "react";
-import { CheckSquare, ClockStopwatch, Inbox01 } from "@untitledui/icons";
+import { CheckSquare, ClockStopwatch, Inbox01 } from "@/icons";
 import { useNavigate } from "react-router";
 import { Button } from "@/components/base/buttons/button";
 import { Select } from "@/components/base/select/select";

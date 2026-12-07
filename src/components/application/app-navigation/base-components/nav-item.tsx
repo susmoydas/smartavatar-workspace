@@ -1,5 +1,5 @@
 import type { FC, HTMLAttributes, MouseEventHandler, ReactNode, RefAttributes } from "react";
-import { ChevronDown, Share04 } from "@untitledui/icons";
+import { ChevronDown, Share04 } from "@/icons";
 import type { LinkProps as AriaLinkProps } from "react-aria-components";
 import { Link as AriaLink } from "react-aria-components";
 import { Badge } from "@/components/base/badges/badges";

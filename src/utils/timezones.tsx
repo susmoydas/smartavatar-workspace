@@ -1,4 +1,4 @@
-import { Clock } from "@untitledui/icons";
+import { Clock } from "@/icons";
 import type { SelectItemType } from "@/components/base/select/select";
 
 /**

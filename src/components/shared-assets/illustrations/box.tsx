@@ -1,5 +1,5 @@
 import type { HTMLAttributes } from "react";
-import { UploadCloud02 } from "@untitledui/icons";
+import { UploadCloud02 } from "@/icons";
 import { cx } from "@/utils/cx";
 
 export interface IllustrationProps extends HTMLAttributes<HTMLDivElement> {

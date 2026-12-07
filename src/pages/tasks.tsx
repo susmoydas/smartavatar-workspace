@@ -1,7 +1,7 @@
 // Tasks (PRD sections 7 and 8): board, list and timeline views, a task drawer with RACI,
 // the sign-off flow, subtasks, comments and history. Start this task moves it to In progress.
-import { useMemo, useState } from "react";
-import { AlertTriangle, Check, LayoutAlt01, Lock01, MessageChatCircle, PlayCircle, Plus, SwitchHorizontal01, XClose } from "@untitledui/icons";
+import { useEffect, useMemo, useState } from "react";
+import { AlertTriangle, Check, LayoutAlt01, Lock01, MessageChatCircle, PlayCircle, Plus, SwitchHorizontal01, XClose } from "@/icons";
 import { useSearchParams } from "react-router";
 import { Dialog, Modal, ModalOverlay } from "@/components/application/modals/modal";
 import { Badge } from "@/components/base/badges/badges";
@@ -15,6 +15,7 @@ import { useStore } from "@/store/app-store";
 import { TodoView } from "./todo-view";
 import { BulkList, TemplatesModal } from "./tasks-bulk";
 import { cx } from "@/utils/cx";
+import { VoiceField } from "@/components/app/voice";
 
 const isLate = (t: Task, today: string) => t.status !== "Done" && t.due < today;
 
@@ -27,6 +28,7 @@ export const TasksPage = () => {
     const [project, setProject] = useState<string>("all");
     const openId = params.get("open");
     const [newOpen, setNewOpen] = useState(params.get("new") === "1");
+    useEffect(() => { if (params.get("new") === "1") setNewOpen(true); }, [params]);
     const [tplOpen, setTplOpen] = useState(false);
 
     const visible = useMemo(
@@ -71,26 +73,7 @@ export const TasksPage = () => {
 
             {view === "focus" && <TodoView onOpen={openTask} />}
 
-            {view === "board" && (
-                <div className="grid grid-cols-2 gap-4 pb-4 lg:grid-cols-3">
-                    {STATUSES.map((st) => {
-                        const col = visible.filter((t) => t.status === st);
-                        return (
-                            <div key={st} className="flex min-w-0 flex-col gap-3 rounded-xl bg-secondary p-3">
-                                <div className="flex items-center gap-2 px-1">
-                                    <p className="text-sm font-semibold text-secondary">{st}</p>
-                                    <Badge size="sm" color="gray">
-                                        {col.length}
-                                    </Badge>
-                                </div>
-                                {col.map((t) => (
-                                    <TaskCard key={t.id} t={t} onOpen={() => openTask(t.id)} />
-                                ))}
-                            </div>
-                        );
-                    })}
-                </div>
-            )}
+            {view === "board" && <Board tasks={visible} onOpen={openTask} />}
 
             {view === "list" && (
                 <>
@@ -108,11 +91,69 @@ export const TasksPage = () => {
     );
 };
 
+/** Todoist-style board: drag a card to another column to change its status. RACI still applies. */
+const Board = ({ tasks, onOpen }: { tasks: Task[]; onOpen: (id: string) => void }) => {
+    const { updateTask, setToast, isManager } = useStore();
+    const [dragId, setDragId] = useState<string | null>(null);
+    const [over, setOver] = useState<TaskStatus | null>(null);
+    const drop = (st: TaskStatus, id: string | null) => {
+        const t = tasks.find((x) => x.id === id);
+        setDragId(null);
+        setOver(null);
+        if (!t || t.status === st) return;
+        if (st === "Done" && t.accountable !== CURRENT_USER_ID && !isManager) {
+            setToast("Only the Accountable person can mark this done");
+            return;
+        }
+        updateTask(t.id, { status: st }, `Status ${t.status} → ${st}`);
+        setToast(`Moved to ${st}`);
+    };
+    return (
+        <>
+            <p className="-mt-2 mb-4 text-sm text-tertiary">Drag a card to another column to change its status.</p>
+            <div className="grid grid-cols-2 gap-4 pb-4 lg:grid-cols-3">
+                {STATUSES.map((st) => {
+                    const col = tasks.filter((t) => t.status === st);
+                    const active = over === st && dragId !== null;
+                    return (
+                        <div
+                            key={st}
+                            onDragOver={(e) => { e.preventDefault(); setOver(st); }}
+                            onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver(null); }}
+                            onDrop={(e) => { e.preventDefault(); drop(st, e.dataTransfer.getData("text/plain") || dragId); }}
+                            className={cx("flex min-h-40 min-w-0 flex-col gap-3 rounded-xl p-3 transition", active ? "bg-brand-primary ring-2 ring-brand-solid ring-inset" : "bg-secondary")}
+                        >
+                            <div className="flex items-center gap-2 px-1">
+                                <p className="text-sm font-semibold text-secondary">{st}</p>
+                                <Badge size="sm" color="gray">{col.length}</Badge>
+                            </div>
+                            {col.map((t) => (
+                                <div
+                                    key={t.id}
+                                    draggable
+                                    onDragStart={(e) => { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", t.id); setDragId(t.id); }}
+                                    onDragEnd={() => { setDragId(null); setOver(null); }}
+                                    className={cx("cursor-grab active:cursor-grabbing", dragId === t.id && "opacity-40")}
+                                >
+                                    <TaskCard t={t} onOpen={() => onOpen(t.id)} />
+                                </div>
+                            ))}
+                            {col.length === 0 && (
+                                <p className={cx("rounded-lg border border-dashed px-3 py-6 text-center text-sm", active ? "border-brand text-brand-secondary" : "border-secondary text-quaternary")}>Drop here</p>
+                            )}
+                        </div>
+                    );
+                })}
+            </div>
+        </>
+    );
+};
+
 const TaskCard = ({ t, onOpen }: { t: Task; onOpen: () => void }) => {
     const { todayKey } = useStore();
     const late = isLate(t, todayKey);
     return (
-        <button type="button" onClick={onOpen} className="flex flex-col gap-2.5 rounded-lg bg-primary p-3 text-left shadow-xs ring-1 ring-secondary ring-inset hover:ring-primary">
+        <button type="button" onClick={onOpen} className="flex w-full flex-col gap-2.5 rounded-lg bg-primary p-3 text-left shadow-xs ring-1 ring-secondary ring-inset hover:ring-primary">
             <div className="flex items-start gap-2">
                 <p className="flex-1 text-sm font-semibold text-primary">{t.title}</p>
             </div>
@@ -292,7 +333,7 @@ const TaskDrawer = ({ task: t, onClose }: { task: Task; onClose: () => void }) =
                         {ask && (
                             <div className="flex flex-col gap-2 border-b border-secondary bg-secondary px-6 py-4">
                                 <label htmlFor="ask-text" className="text-sm font-semibold text-primary">{ask === "changes" ? "What needs to change?" : "What is blocking you?"}</label>
-                                <textarea id="ask-text" autoFocus rows={3} value={askText} onChange={(e) => setAskText(e.target.value)} placeholder={ask === "changes" ? "Be specific, so the Responsible can fix it without a call." : "For example: waiting for the hero copy from NL."} className="w-full rounded-lg bg-primary px-3 py-2 text-sm text-primary shadow-xs ring-1 ring-primary outline-none ring-inset focus:ring-2 focus:ring-brand" />
+                                <VoiceField><textarea id="ask-text" autoFocus rows={3} value={askText} onChange={(e) => setAskText(e.target.value)} placeholder={ask === "changes" ? "Be specific, so the Responsible can fix it without a call." : "For example: waiting for the hero copy from NL."} className="w-full rounded-lg bg-primary px-3 py-2 text-sm text-primary shadow-xs ring-1 ring-primary outline-none ring-inset focus:ring-2 focus:ring-brand" /></VoiceField>
                                 <div className="flex justify-end gap-2">
                                     <Button size="sm" color="secondary" onClick={() => { setAsk(null); setAskText(""); }}>Cancel</Button>
                                     <Button size="sm" isDisabled={!askText.trim()} onClick={sendAsk}>{ask === "changes" ? "Send back" : "Mark blocked"}</Button>
@@ -322,7 +363,7 @@ const TaskDrawer = ({ task: t, onClose }: { task: Task; onClose: () => void }) =
                                     ))}
                                     <div>
                                         <h3 className="mb-1 text-sm font-semibold text-primary">Done means</h3>
-                                        <textarea aria-label="Acceptance criteria" rows={2} defaultValue={t.acceptance ?? ""} readOnly={!isAccountable && !isManager} onBlur={(e) => e.target.value !== (t.acceptance ?? "") && updateTask(t.id, { acceptance: e.target.value }, "Updated what done means")} placeholder={isAccountable || isManager ? "What must be true before you approve? One line each." : "Not written yet. Ask the Accountable person."} className="w-full rounded-lg bg-primary px-3 py-2 text-sm text-primary ring-1 ring-secondary outline-none ring-inset focus:ring-2 focus:ring-brand read-only:bg-secondary" />
+                                        <VoiceField><textarea aria-label="Acceptance criteria" rows={2} defaultValue={t.acceptance ?? ""} readOnly={!isAccountable && !isManager} onBlur={(e) => e.target.value !== (t.acceptance ?? "") && updateTask(t.id, { acceptance: e.target.value }, "Updated what done means")} placeholder={isAccountable || isManager ? "What must be true before you approve? One line each." : "Not written yet. Ask the Accountable person."} className="w-full rounded-lg bg-primary px-3 py-2 text-sm text-primary ring-1 ring-secondary outline-none ring-inset focus:ring-2 focus:ring-brand read-only:bg-secondary" /></VoiceField>
                                     </div>
                                     {t.blockedBy && <p className="flex items-center gap-2 rounded-lg bg-warning-primary px-3 py-2 text-sm text-warning-primary"><AlertTriangle className="size-4" /> Blocked: {t.blockedBy}</p>}
                                     <div>
@@ -377,7 +418,7 @@ const TaskDrawer = ({ task: t, onClose }: { task: Task; onClose: () => void }) =
                                         </div>
                                     ))}
                                     <div className="flex gap-2">
-                                        <div className="flex-1"><Input aria-label="Comment" placeholder="Write a comment, @ to mention" value={comment} onChange={setComment} icon={MessageChatCircle} /></div>
+                                        <VoiceField className="flex-1"><Input aria-label="Comment" placeholder="Write a comment, @ to mention" value={comment} onChange={setComment} icon={MessageChatCircle} /></VoiceField>
                                         <Button isDisabled={!comment} onClick={() => { updateTask(t.id, { comments: [...t.comments, { id: `c${Date.now()}`, by: CURRENT_USER_ID, at: todayKey, text: comment }] }, "Commented"); setComment(""); }}>Send</Button>
                                     </div>
                                 </div>

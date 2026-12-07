@@ -1,9 +1,10 @@
 // Today (SRS 6.1, FR-012 to FR-014). The same page for everyone (TOD-4).
-// Order, top to bottom: Late and Decisions cards, Now (Start this task / Log hours after 16:30),
-// Next (Late, Today, This week, Next week, This month, Undated; pinned first; 5 rows + Show 5 more),
-// then This week's hours, today's meetings and who is away.
+// Layout: header with Log hours / New task, then Start here (one next step), Needs you,
+// My tasks in tabs (Late, Today, This week, Later). Side: hours this week, meetings, handover, away.
 import { useState } from "react";
-import { ArrowRight, Calendar, ClockStopwatch, Pin01, PlayCircle } from "@untitledui/icons";
+import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
+import { Calendar03Icon, Notification01Icon, Time04Icon } from "@hugeicons/core-free-icons";
+import { AlertCircle, AlertTriangle, ArrowRight, Calendar, CheckCircle, ClockStopwatch, Eye, Pin01, PlayCircle } from "@/icons";
 import { Link, useNavigate } from "react-router";
 import { Badge } from "@/components/base/badges/badges";
 import { Button } from "@/components/base/buttons/button";
@@ -11,9 +12,12 @@ import { Card, Empty, PersonAvatar } from "@/components/app/ui";
 import { AddTimeModal } from "@/components/app/time-widgets";
 import { addDays, dayName, fmtBothZones, fmtDate, fmtMin, hhmm, startOfWeek, toKey } from "@/data/dates";
 import { CURRENT_USER_ID, MEETINGS, type Task, personById, projectById } from "@/data/mock";
-import { Table, TableCard } from "@/components/application/table/table";
-import { MetricCard, MiniDonut, Sparkline, STATUS_COLORS } from "@/components/app/charts";
-import { STATUSES } from "@/data/mock";
+import { Tab, TabList, Tabs } from "@/components/application/tabs/tabs";
+import { FeaturedIcon } from "@/components/foundations/featured-icon/featured-icon";
+import { ProgressBarCircle } from "@/components/base/progress-indicators/progress-circles";
+import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { ChartTooltipContent } from "@/components/application/charts/charts-base";
+import { resolve } from "@/components/app/charts";
 import { useStore } from "@/store/app-store";
 import { cx } from "@/utils/cx";
 import { expectedMinutes, leaveOn } from "./time/time-utils";
@@ -24,10 +28,10 @@ export const TodayPage = () => {
     const nav = useNavigate();
     const [log, setLog] = useState(false);
     const [more, setMore] = useState(false);
+    const [tab, setTab] = useState<string | null>(null);
     const now = new Date(s.now);
 
     const mine = tasks.filter((t) => t.status !== "Done" && (t.responsible.includes(CURRENT_USER_ID) || t.accountable === CURRENT_USER_ID));
-    const late = mine.filter((t) => t.due < todayKey);
     const decisions = inbox.filter((i) => i.kind === "decide" && !i.done && !i.archived);
     const todayMin = entriesFor(todayKey).reduce((a, e) => a + e.minutes, 0);
     const [rh, rm] = settings.reminderTime.split(":").map(Number);
@@ -48,6 +52,7 @@ export const TodayPage = () => {
     const prevKey = `${prevMonth.getFullYear()}-${String(prevMonth.getMonth() + 1).padStart(2, "0")}`;
     const monthOpen = monthRecord(CURRENT_USER_ID, prevKey).status === "Open" && now.getDate() > 5;
     const weekMin = week.reduce((a, d) => a + entriesFor(toKey(d)).reduce((x, e) => x + e.minutes, 0), 0);
+    const todayExpected = expectedMinutes(me, leaves, now);
     const weekExpected = week.reduce((a, d) => a + expectedMinutes(me, leaves, d), 0);
     // Cross-office: what needs me now. Sent back to me, waiting for my review, blocked on my tasks.
     const lastReview = (t: Task) => (t.reviews ?? []).at(-1);
@@ -61,158 +66,172 @@ export const TodayPage = () => {
     const byProject = new Map<string, number>();
     entriesFor(todayKey).forEach((e) => byProject.set(e.projectId, (byProject.get(e.projectId) ?? 0) + e.minutes));
 
+    const tabsDef = [
+        { id: "late", label: "Late", items: ordered.filter((t) => t.due < todayKey) },
+        { id: "today", label: "Today", items: ordered.filter((t) => t.due === todayKey) },
+        { id: "week", label: "This week", items: ordered.filter((t) => t.due > todayKey && t.due <= sunday) },
+        { id: "later", label: "Later", items: ordered.filter((t) => t.due > sunday) },
+    ];
+    const activeTab = tab ?? (tabsDef.find((x) => x.items.length)?.id ?? "today");
+    const list = tabsDef.find((x) => x.id === activeTab)!.items;
+    const attention = [
+        ...needsMe.map((n) => ({ key: n.t.id + n.tag, tag: n.tag, color: n.color, title: n.t.title, sub: `${projectById(n.t.projectId)?.name} · ${n.why}`, go: `/tasks?open=${n.t.id}` })),
+        ...decisions.map((d) => ({ key: d.id, tag: "Decision", color: "warning" as const, title: d.title, sub: "Approve or send back", go: "/inbox?filter=decide" })),
+    ];
+    const ICON = { error: AlertCircle, warning: AlertTriangle, brand: Eye } as const;
+
     return (
-        <div className="flex flex-col gap-8">
-            <div className="flex flex-wrap items-end gap-4">
-                <div>
-                    <p className="text-sm font-medium text-tertiary">{dayName(now)} {fmtDate(now)} · {hhmm(now)}</p>
-                    <h1 className="mt-1 text-display-sm font-semibold text-primary">Welcome, {me.name.split(" ")[0]}</h1>
+        <div className="flex flex-col gap-6">
+            {/* Page header (Untitled pattern): greeting left, the two daily actions right */}
+            <div className="flex flex-wrap items-end gap-4 border-b border-secondary pb-5">
+                <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium text-tertiary">{dayName(now)} {fmtDate(now)} · {hhmm(now)} NL</p>
+                    <h1 className="mt-1 text-display-xs font-semibold text-primary">Good {now.getHours() < 12 ? "morning" : now.getHours() < 18 ? "afternoon" : "evening"}, {me.name.split(" ")[0]}</h1>
+                    <p className="mt-1 text-md text-tertiary">
+                        {attention.length ? `${attention.length} ${attention.length === 1 ? "thing needs" : "things need"} you` : "Nothing waiting on you"} · {mine.length} open {mine.length === 1 ? "task" : "tasks"}
+                    </p>
                 </div>
             </div>
 
-            {mine.length === 0 && (
-                <Card>
-                    <p className="font-semibold text-primary">No tasks yet</p>
-                    <p className="mt-1 text-sm text-tertiary">Ask your project manager to add you to a project.</p>
-                </Card>
-            )}
+            {/* At a glance (Untitled metric cards): number left, chart right, one action in the footer */}
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                <Glance icon={Time04Icon} color="brand" label="Hours today" value={fmtMin(todayMin)} hint={todayExpected ? (todayMin >= todayExpected ? "Day complete" : `${fmtMin(todayExpected - todayMin)} left of ${fmtMin(todayExpected)}`) : "Not a working day"} footer="Log hours" onFooter={() => setLog(true)}>
+                    <ProgressBarCircle size="xxs" value={todayExpected ? Math.min(100, Math.round((todayMin / todayExpected) * 100)) : 0} />
+                </Glance>
+                <Glance icon={Calendar03Icon} color="brand" label="Hours this week" value={fmtMin(weekMin)} hint={`of ${fmtMin(weekExpected)} expected`} footer="Open week" onFooter={() => nav("/time?tab=week")}>
+                    <WeekBars data={week.map((d) => { const k = toKey(d); const lv = leaveOn(leaves, CURRENT_USER_ID, k); return { day: dayName(d).slice(0, 1), full: dayName(d), h: lv ? 0 : entriesFor(k).reduce((x, e) => x + e.minutes, 0) / 60, today: k === todayKey, leave: !!lv }; })} />
+                </Glance>
+                <Glance icon={Notification01Icon} color={attention.length ? "warning" : "success"} label="Needs you" value={String(attention.length)} hint={attention.length ? "Waiting for your action" : "Nothing waiting on you"} footer="See the list" onFooter={() => document.getElementById("needs-you")?.scrollIntoView({ behavior: "smooth" })}>
+                    <ul className="flex flex-col gap-1 text-sm">
+                        {([["Changes requested", "Changes", "bg-error-solid"], ["Waiting for your review", "To review", "bg-brand-solid"], ["Blocked", "Blocked", "bg-warning-solid"], ["Decision", "Decisions", "bg-warning-solid"]] as const).map(([tag, label, dot]) => {
+                            const n = attention.filter((x) => x.tag === tag).length;
+                            return n ? <li key={tag} className="flex items-center gap-2 whitespace-nowrap text-tertiary"><span className={cx("size-2 rounded-full", dot)} />{label}<span className="font-semibold text-primary">{n}</span></li> : null;
+                        })}
+                    </ul>
+                </Glance>
+            </div>
 
             {monthOpen && (
                 <Link to="/time?tab=month" className="flex items-center gap-3 rounded-xl bg-warning-primary p-4 ring-1 ring-inset ring-[#FEDF89]">
-                    <ClockStopwatch className="size-5 text-fg-warning-primary" />
+                    <FeaturedIcon icon={ClockStopwatch} color="warning" theme="light" size="sm" />
                     <span className="flex-1 text-sm font-semibold text-warning-primary">Last month is not confirmed yet. Confirm it in Time, Month.</span>
                     <ArrowRight className="size-4 text-fg-warning-primary" />
                 </Link>
             )}
 
-            {/* At a glance: Untitled-style metric cards, each opens the page behind it (TOD-9) */}
-            {needsMe.length > 0 && (
-                <Card title={`Needs you (${needsMe.length})`}>
-                    <ul className="flex flex-col divide-y divide-secondary">
-                        {needsMe.map(({ t, tag, color, why }) => (
-                            <li key={t.id + tag}>
-                                <button type="button" onClick={() => nav(`/tasks?open=${t.id}`)} className="flex w-full items-center gap-3 py-2.5 text-left hover:bg-primary_hover">
-                                    <Badge size="sm" color={color}>{tag}</Badge>
-                                    <span className="min-w-0 flex-1">
-                                        <span className="block truncate text-sm font-semibold text-primary">{t.title}</span>
-                                        <span className="block truncate text-xs text-tertiary">{projectById(t.projectId)?.name} · {why}</span>
-                                    </span>
-                                    <ArrowRight className="size-4 shrink-0 text-fg-quaternary" />
-                                </button>
-                            </li>
-                        ))}
-                    </ul>
-                </Card>
-            )}
-
-            <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-                <MetricCard label="Late" value={late.length} tone={late.length ? "error" : "default"} hint={late[0]?.title ?? "Nothing late"} onClick={() => nav(late[0] ? `/tasks?open=${late[0].id}` : "/tasks")} />
-                <MetricCard label="Decisions" value={decisions.length} tone={decisions.length ? "warning" : "default"} hint={decisions[0]?.title ?? "Nothing to decide"} onClick={() => nav("/inbox?filter=decide")} />
-                <MetricCard label="Hours this week" value={fmtMin(weekMin)} hint={`of ${fmtMin(weekExpected)}`} onClick={() => nav("/time")} chart={<Sparkline data={week.map((d) => entriesFor(toKey(d)).reduce((a, e) => a + e.minutes, 0) / 60)} />} />
-                <MetricCard label="My open tasks" value={mine.length} hint={`${mine.filter((t) => t.status === "In progress").length} in progress`} onClick={() => nav("/tasks")} chart={<MiniDonut data={STATUSES.filter((st) => st !== "Done").map((st) => ({ value: mine.filter((t) => t.status === st).length, color: STATUS_COLORS[st] }))} />} />
-            </div>
-
-            {/* Now (TOD-3) */}
-            <section className="flex flex-wrap items-center gap-5 rounded-2xl bg-brand-section p-6 text-white shadow-md">
-                <div className="min-w-0 flex-1">
-                    <p className="text-xs font-semibold tracking-wide text-white/70 uppercase">{logMode ? "End of the day" : "Now"}</p>
-                    <p className="mt-1 truncate text-display-xs font-semibold">{logMode ? "You have not logged hours today" : nowTask?.title ?? "Nothing to start"}</p>
-                    <p className="mt-1 text-sm text-white/75">
-                        {logMode ? "It takes a minute: pick the task, type the hours." : nowTask ? `${projectById(nowTask.projectId)?.name} · due ${fmtDate(nowTask.due)} · ${nowTask.status}` : ""}
-                    </p>
-                </div>
-                {logMode ? (
-                    <Button size="lg" color="secondary" iconLeading={ClockStopwatch} onClick={() => setLog(true)}>Log hours</Button>
-                ) : (
-                    nowTask && (
-                        <Button size="lg" color="secondary" iconLeading={PlayCircle} onClick={() => (nowTask.status === "To do" ? startTask(nowTask.id) : nav(`/tasks?open=${nowTask.id}`))}>
-                            {nowTask.status === "To do" ? "Start this task" : "Open task"}
-                        </Button>
-                    )
-                )}
-            </section>
-
-            <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
-                <TableCard.Root>
-                    <TableCard.Header title="Next" badge={`${ordered.length}`} description="Late first, then pinned, then by due date." contentTrailing={<Button size="sm" color="link-color" href="/tasks">All tasks</Button>} />
-                    <Table aria-label="Next tasks" onRowAction={(k) => nav(`/tasks?open=${k}`)}>
-                        <Table.Header>
-                            <Table.Head id="task" label="Task" isRowHeader className="w-full" />
-                            <Table.Head id="status" label="Status" />
-                        </Table.Header>
-                        <Table.Body items={ordered.slice(0, more ? 20 : 5)}>
-                            {(t) => (
-                                <Table.Row id={t.id} className="cursor-pointer">
-                                    <Table.Cell>
-                                        <div className="flex items-center gap-3">
-                                            {t.pinned ? <Pin01 className="size-4 shrink-0 text-fg-brand-secondary" /> : <span className="h-8 w-1 shrink-0 rounded-full" style={{ background: projectById(t.projectId)?.color }} />}
-                                            <div className="min-w-0"><p className="truncate font-semibold text-primary">{t.title}</p><p className="truncate text-xs text-tertiary">{projectById(t.projectId)?.name} · <span className={cx(t.due < todayKey && "font-semibold text-error-primary")}>{bucket(t)} {fmtDate(t.due).slice(0, 5)}</span> · {t.accountable === CURRENT_USER_ID ? "you sign off" : "you do it"}</p></div>
-                                        </div>
-                                    </Table.Cell>
-                                    <Table.Cell><Badge size="sm" color={t.status === "In progress" ? "brand" : "gray"}>{t.status}</Badge></Table.Cell>
-                                </Table.Row>
-                            )}
-                        </Table.Body>
-                    </Table>
-                    {ordered.length > 5 && <div className="border-t border-secondary px-5 py-3"><Button size="sm" color="link-gray" onClick={() => setMore(!more)}>{more ? "Show less" : "Show 5 more"}</Button></div>}
-                </TableCard.Root>
-
-                <div className="flex flex-col gap-6">
-                    <Card title="This week" action={<Link to="/time" className="text-sm font-semibold text-brand-secondary">Time</Link>}>
-                        <div className="grid grid-cols-5 gap-2">
-                            {week.map((d) => {
-                                const k = toKey(d);
-                                const min = entriesFor(k).reduce((a, e) => a + e.minutes, 0);
-                                const exp = expectedMinutes(me, leaves, d) || 480;
-                                const lv = leaveOn(leaves, CURRENT_USER_ID, k);
-                                return (
-                                    <button key={k} type="button" onClick={() => nav(`/time?tab=day`)} className="flex flex-col items-center gap-1.5 rounded-lg py-2 hover:bg-primary_hover">
-                                        <div className="flex h-14 w-5 items-end overflow-hidden rounded-md bg-secondary">
-                                            <div className={cx("w-full rounded-md", lv ? "bg-quaternary" : "bg-brand-solid")} style={{ height: lv ? "100%" : `${Math.min(100, (min / exp) * 100)}%` }} />
-                                        </div>
-                                        <span className={cx("text-xs font-semibold", k === todayKey ? "text-brand-secondary" : "text-secondary")}>{dayName(d)}</span>
-                                        <span className="text-xs text-tertiary">{lv ? "Leave" : k > todayKey ? "–" : fmtMin(min)}</span>
-                                    </button>
-                                );
-                            })}
+            <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
+                <div className="flex min-w-0 flex-col gap-6">
+                    {/* 1. Start here: one clear next step */}
+                    <section className="flex flex-wrap items-center gap-4 rounded-xl bg-primary p-5 shadow-xs ring-1 ring-secondary ring-inset">
+                        <FeaturedIcon icon={logMode ? ClockStopwatch : PlayCircle} color="brand" theme="light" size="lg" />
+                        <div className="min-w-0 flex-1">
+                            <p className="text-sm font-medium text-brand-secondary">{logMode ? "End of the day" : nowTask?.status === "In progress" ? "Continue where you left off" : "Start here"}</p>
+                            <p className="mt-0.5 truncate text-lg font-semibold text-primary">{logMode ? "You have not logged hours today" : nowTask?.title ?? "Nothing to start"}</p>
+                            <p className="mt-0.5 truncate text-sm text-tertiary">
+                                {logMode ? "Pick the task, tap the hours. It takes a minute." : nowTask ? `${projectById(nowTask.projectId)?.name} · due ${fmtDate(nowTask.due)}, 17:00 NL` : "Ask your project manager to add you to a project."}
+                            </p>
                         </div>
-                        {byProject.size > 0 && (
-                            <div className="mt-4 flex h-2 overflow-hidden rounded-full">
-                                {[...byProject.entries()].map(([pid, m]) => <div key={pid} style={{ flex: m, background: projectById(pid)?.color }} title={`${projectById(pid)?.name} ${fmtMin(m)}`} />)}
+                        {logMode ? (
+                            <Button size="lg" iconLeading={ClockStopwatch} onClick={() => setLog(true)}>Log hours</Button>
+                        ) : nowTask && (
+                            <div className="flex gap-3">
+                                <Button size="lg" color="secondary" onClick={() => nav(`/tasks?open=${nowTask.id}`)}>Details</Button>
+                                {nowTask.status === "To do" && <Button size="lg" iconLeading={PlayCircle} onClick={() => startTask(nowTask.id)}>Start task</Button>}
                             </div>
                         )}
-                    </Card>
+                    </section>
 
-                    <Card title="Meetings today" action={<Calendar className="size-4 text-fg-quaternary" />}>
+                    {/* 2. Needs you: reviews, changes, blocked, decisions */}
+                    {attention.length > 0 && (
+                        <div id="needs-you" className="scroll-mt-24"><Card title={<SectionTitle title="Needs you" desc="Reviews, changes and decisions waiting on you. Click a row to open it." badge={attention.length} />} padded={false}>
+                            <ul className="divide-y divide-secondary">
+                                {attention.map((a) => (
+                                    <li key={a.key}>
+                                        <button type="button" onClick={() => nav(a.go)} className="flex w-full items-center gap-3 px-5 py-3 text-left hover:bg-primary_hover">
+                                            <FeaturedIcon icon={ICON[a.color]} color={a.color === "brand" ? "brand" : a.color} theme="light" size="sm" />
+                                            <span className="min-w-0 flex-1">
+                                                <span className="flex items-center gap-2"><span className="truncate text-sm font-semibold text-primary">{a.title}</span><Badge size="sm" color={a.color}>{a.tag}</Badge></span>
+                                                <span className="block truncate text-sm text-tertiary">{a.sub}</span>
+                                            </span>
+                                            <ArrowRight className="size-4 shrink-0 text-fg-quaternary" />
+                                        </button>
+                                    </li>
+                                ))}
+                            </ul>
+                        </Card></div>
+                    )}
+
+                    {/* 3. My tasks, split by when they are due */}
+                    <div className="rounded-xl bg-primary shadow-xs ring-1 ring-secondary ring-inset">
+                        <div className="flex items-center gap-3 px-5 pt-5">
+                            <div className="flex-1"><SectionTitle title="My tasks" desc="Tasks you do or approve, grouped by when they are due." /></div>
+                            <Button size="sm" color="link-color" href="/tasks">All tasks</Button>
+                        </div>
+                        <Tabs selectedKey={activeTab} onSelectionChange={(k) => setTab(String(k))} className="mt-3">
+                            <div className="border-b border-secondary px-5">
+                                <TabList type="underline" size="sm" items={tabsDef.map((x) => ({ id: x.id, label: x.label, badge: x.items.length || undefined }))}>
+                                    {(it) => <Tab id={it.id} label={it.label} badge={it.badge} />}
+                                </TabList>
+                            </div>
+                        </Tabs>
+                        {list.length === 0 ? (
+                            <div className="px-5 py-10 text-center">
+                                <FeaturedIcon icon={CheckCircle} color="success" theme="light" size="md" className="mx-auto" />
+                                <p className="mt-3 text-sm font-semibold text-primary">Nothing here</p>
+                                <p className="text-sm text-tertiary">No tasks {activeTab === "late" ? "are late" : `due ${tabsDef.find((x) => x.id === activeTab)!.label.toLowerCase()}`}.</p>
+                            </div>
+                        ) : (
+                            <ul className="divide-y divide-secondary">
+                                {list.slice(0, more ? 30 : 6).map((t) => (
+                                    <li key={t.id}>
+                                        <button type="button" onClick={() => nav(`/tasks?open=${t.id}`)} className="flex w-full items-center gap-3 px-5 py-3 text-left hover:bg-primary_hover">
+                                            <span className="h-9 w-1 shrink-0 rounded-full" style={{ background: projectById(t.projectId)?.color }} />
+                                            <span className="min-w-0 flex-1">
+                                                <span className="flex items-center gap-1.5 truncate text-sm font-semibold text-primary">{t.pinned && <Pin01 className="size-3.5 shrink-0 text-fg-brand-secondary" />}{t.title}</span>
+                                                <span className="block truncate text-sm text-tertiary">{projectById(t.projectId)?.name} · {t.accountable === CURRENT_USER_ID ? "You approve" : "You do it"}</span>
+                                            </span>
+                                            <span className={cx("hidden shrink-0 text-sm sm:block", t.due < todayKey ? "font-semibold text-error-primary" : "text-tertiary")}>{bucket(t) === "Today" ? "Today" : fmtDate(t.due).slice(0, 5)}</span>
+                                            <Badge size="sm" color={t.status === "In progress" ? "brand" : t.status === "In review" ? "blue" : "gray"}>{t.status}</Badge>
+                                        </button>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                        {list.length > 6 && <div className="border-t border-secondary px-5 py-3"><Button size="sm" color="link-gray" onClick={() => setMore(!more)}>{more ? "Show less" : `Show ${list.length - 6} more`}</Button></div>}
+                    </div>
+                </div>
+
+                {/* Side column: my week, meetings, the other office, who is away */}
+                <div className="flex min-w-0 flex-col gap-6">
+                    <Card title={<SectionTitle title="Meetings today" desc="Times shown for both offices." />}>
                         {meetings.length === 0 ? <Empty>No meetings today.</Empty> : (
-                            <ul className="flex flex-col gap-2">
+                            <ul className="flex flex-col gap-3">
                                 {meetings.map((m) => (
-                                    <li key={m.id} className="flex items-center gap-3 text-sm">
+                                    <li key={m.id} className="flex items-center gap-3">
+                                        <FeaturedIcon icon={Calendar} color="gray" theme="modern" size="sm" />
                                         <div className="min-w-0 flex-1">
-                                            <p className="truncate text-primary">{m.title}</p>
-                                            <p className="text-xs font-medium text-tertiary tabular-nums">{fmtBothZones(m.start)}</p>
+                                            <p className="truncate text-sm font-semibold text-primary">{m.title}</p>
+                                            <p className="text-xs text-tertiary tabular-nums">{fmtBothZones(m.start)} · {fmtMin(m.minutes)}</p>
                                         </div>
-                                        <span className="text-xs text-tertiary">{fmtMin(m.minutes)}</span>
                                     </li>
                                 ))}
                             </ul>
                         )}
                     </Card>
 
-                    <Card title="Handover from the team">
+                    <Card title={<SectionTitle title="Handover from the team" desc="Yesterday’s end-of-day notes from colleagues." />}>
                         {latestHandovers.length === 0 ? <Empty>No handover notes yet.</Empty> : (
-                            <ul className="flex flex-col gap-3">
+                            <ul className="flex flex-col gap-4">
                                 {latestHandovers.map((h) => {
                                     const p = personById(h.by);
                                     return (
-                                        <li key={h.id} className="flex gap-2.5 text-sm">
-                                            <PersonAvatar id={h.by} size="xs" />
-                                            <div className="min-w-0 flex-1">
-                                                <p className="font-semibold text-primary">{p?.name} <span className="font-normal text-tertiary">· {p?.country === "Bangladesh" ? "BD" : "NL"} · {fmtDate(h.date)}</span></p>
-                                                {h.done && <p className="text-secondary">Done: {h.done}</p>}
-                                                {h.doing && <p className="text-tertiary">Next: {h.doing}</p>}
-                                                {h.blocked && <p className="text-warning-primary">Stuck: {h.blocked}</p>}
-                                                {h.question && <p className="font-medium text-brand-secondary">Asks: {h.question}</p>}
+                                        <li key={h.id} className="flex gap-3">
+                                            <PersonAvatar id={h.by} size="sm" />
+                                            <div className="min-w-0 flex-1 text-sm">
+                                                <p className="flex items-center gap-1.5"><span className="truncate font-semibold text-primary">{p?.name}</span><Badge size="sm" color={p?.country === "Bangladesh" ? "success" : "blue"}>{p?.country === "Bangladesh" ? "BD" : "NL"}</Badge></p>
+                                                {h.done && <p className="mt-0.5 text-secondary">{h.done}</p>}
+                                                {h.blocked && <p className="mt-0.5 text-warning-primary">Stuck: {h.blocked}</p>}
+                                                {h.question && <p className="mt-0.5 font-medium text-brand-secondary">Asks: {h.question}</p>}
                                             </div>
                                         </li>
                                     );
@@ -221,14 +240,14 @@ export const TodayPage = () => {
                         )}
                     </Card>
 
-                    <Card title="Away this week">
+                    <Card title={<SectionTitle title="Away this week" desc="Plan around who is on leave." />}>
                         {away.length === 0 ? <Empty>Everyone is in.</Empty> : (
                             <ul className="flex flex-col gap-3">
                                 {away.map((l) => (
                                     <li key={l.id} className="flex items-center gap-3">
                                         <PersonAvatar id={l.personId} size="xs" />
-                                        <span className="text-sm text-primary">{l.personId === CURRENT_USER_ID ? "You" : personById(l.personId)?.name}</span>
-                                        <span className="ml-auto text-xs text-tertiary">{l.personId === CURRENT_USER_ID && l.type !== "Holiday" ? l.type : l.type === "Holiday" ? "Paid time off" : "Away"} · {fmtDate(l.from).slice(0, 5)}</span>
+                                        <span className="min-w-0 flex-1 truncate text-sm text-primary">{l.personId === CURRENT_USER_ID ? "You" : personById(l.personId)?.name}</span>
+                                        <span className="shrink-0 text-xs text-tertiary">{fmtDate(l.from).slice(0, 5)}{l.to !== l.from ? ` – ${fmtDate(l.to).slice(0, 5)}` : ""}</span>
                                     </li>
                                 ))}
                             </ul>
@@ -241,3 +260,50 @@ export const TodayPage = () => {
         </div>
     );
 };
+
+const SectionTitle = ({ title, desc, badge }: { title: string; desc: string; badge?: number }) => (
+    <span className="block">
+        <span className="flex items-center gap-2 text-md font-semibold text-primary">{title}{badge ? <Badge size="sm" color="error">{badge}</Badge> : null}</span>
+        <span className="mt-0.5 block text-sm font-normal text-tertiary">{desc}</span>
+    </span>
+);
+
+/** Untitled-style metric card: icon and label, big number with meaning, a small chart beside it, and one action in the footer. */
+const Glance = ({ icon, color, label, value, hint, footer, onFooter, children }: { icon: IconSvgElement; color: "brand" | "warning" | "success"; label: string; value: string; hint: string; footer: string; onFooter: () => void; children: React.ReactNode }) => (
+    <div className="flex min-w-0 flex-col rounded-xl bg-primary shadow-xs ring-1 ring-secondary ring-inset">
+        <div className="flex flex-1 flex-col gap-4 p-5">
+            <div className="flex items-center gap-3">
+                <span className={cx("flex size-10 shrink-0 items-center justify-center rounded-lg", color === "warning" ? "bg-warning-secondary text-fg-warning-primary" : color === "success" ? "bg-success-secondary text-fg-success-primary" : "bg-brand-secondary text-fg-brand-primary")}>
+                    <HugeiconsIcon icon={icon} size={22} strokeWidth={1.6} />
+                </span>
+                <p className="min-w-0 truncate text-md font-semibold text-primary">{label}</p>
+            </div>
+            <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
+                <div className="min-w-36 flex-1">
+                    <p className="whitespace-nowrap text-display-sm font-semibold text-primary tabular-nums">{value}</p>
+                    <p className="mt-1 text-sm text-tertiary">{hint}</p>
+                </div>
+                <div className="shrink-0">{children}</div>
+            </div>
+        </div>
+        <div className="flex justify-end border-t border-secondary px-5 py-3">
+            <Button size="sm" color="link-color" iconTrailing={ArrowRight} onClick={onFooter}>{footer}</Button>
+        </div>
+    </div>
+);
+
+/** Five small bars, Monday to Friday, today in brand green. */
+const WeekBars = ({ data }: { data: { day: string; full: string; h: number; today: boolean; leave: boolean }[] }) => (
+    <div className="h-16 w-32">
+        <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={data} margin={{ top: 2, right: 0, bottom: 0, left: 0 }}>
+                <YAxis hide domain={[0, 8]} allowDataOverflow />
+                <XAxis dataKey="day" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: resolve("var(--color-text-tertiary)") }} height={16} interval={0} />
+                <Tooltip cursor={false} content={<ChartTooltipContent formatter={(v) => `${v}h`} />} labelFormatter={(_, p) => p?.[0]?.payload?.full ?? ""} />
+                <Bar dataKey="h" radius={[4, 4, 4, 4]} maxBarSize={14} background={{ fill: "#F2F4F7", radius: 4 }}>
+                    {data.map((d) => <Cell key={d.full} fill={resolve(d.today ? "var(--color-utility-brand-600)" : "var(--color-utility-brand-300)")} />)}
+                </Bar>
+            </BarChart>
+        </ResponsiveContainer>
+    </div>
+);

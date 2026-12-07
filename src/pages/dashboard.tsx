@@ -3,7 +3,7 @@
 // Edit layout: drag a panel by its handle to move it, drag the corner to resize it, remove it,
 // or Add graph from the catalogue. Each person's layout is saved separately per layout.
 import { type ReactNode, useRef, useState } from "react";
-import { BarChart10, CheckSquare, ClockStopwatch, DotsGrid, Flag05, Plus, RefreshCw01, XClose } from "@untitledui/icons";
+import { BarChart10, CheckSquare, ClockStopwatch, DotsGrid, Flag05, Plus, RefreshCw01, XClose } from "@/icons";
 import { Link, Navigate, useNavigate } from "react-router";
 import { BarsChart, DonutChart, STATUS_COLORS, TrendChart } from "@/components/app/charts";
 import { Dialog, Modal, ModalOverlay } from "@/components/application/modals/modal";

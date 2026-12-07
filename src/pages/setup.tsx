@@ -1,6 +1,6 @@
 // First-run setup for the admin. One question per screen, in order, like Linear or Notion onboarding.
 import { useState } from "react";
-import { ArrowLeft, ArrowRight, Check, File04, Plus, Trash01, Users01 } from "@untitledui/icons";
+import { ArrowLeft, ArrowRight, Check, File04, Plus, Trash01, Users01 } from "@/icons";
 import { useNavigate } from "react-router";
 import { Button } from "@/components/base/buttons/button";
 import { Input } from "@/components/base/input/input";

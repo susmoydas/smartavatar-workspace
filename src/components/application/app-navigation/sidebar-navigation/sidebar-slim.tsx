@@ -1,6 +1,6 @@
 import type { FC } from "react";
 import { useState } from "react";
-import { DotsVertical, LifeBuoy01, Settings01 } from "@untitledui/icons";
+import { DotsVertical, LifeBuoy01, Settings01 } from "@/icons";
 import { AnimatePresence, motion } from "motion/react";
 import { Button as AriaButton, DialogTrigger as AriaDialogTrigger, Popover as AriaPopover } from "react-aria-components";
 import { Avatar } from "@/components/base/avatar/avatar";

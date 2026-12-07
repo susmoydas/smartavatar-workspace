@@ -1,6 +1,6 @@
 import type { FC, ReactNode, RefAttributes } from "react";
 import { isValidElement, useCallback, useContext, useMemo, useState } from "react";
-import { ChevronDown, SearchLg } from "@untitledui/icons";
+import { ChevronDown, SearchLg } from "@/icons";
 import { useFilter } from "react-aria";
 import type { SelectProps as AriaSelectProps, SelectState as AriaSelectState, Key, Selection } from "react-aria-components";
 import {

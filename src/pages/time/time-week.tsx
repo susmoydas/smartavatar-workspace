@@ -2,7 +2,7 @@
 // a note per line of up to 140 characters, Copy last week into empty days, leave and holidays grey.
 // A confirmed or approved month is locked (FR-040).
 import { useState } from "react";
-import { ChevronLeft, ChevronRight, Copy01, Lock01, Plus, Trash01 } from "@untitledui/icons";
+import { ChevronLeft, ChevronRight, Copy01, Lock01, Plus, Trash01 } from "@/icons";
 import { useSearchParams } from "react-router";
 import { Button } from "@/components/base/buttons/button";
 import { Select } from "@/components/base/select/select";

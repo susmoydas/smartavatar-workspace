@@ -149,7 +149,14 @@ const freshState = (): State => {
 const load = (): State => {
     try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) return { ...freshState(), ...JSON.parse(raw) };
+        if (raw) {
+            const saved = JSON.parse(raw);
+            const fresh = freshState();
+            // Add demo tasks that were seeded after this browser first saved its data.
+            const ids = new Set((saved.tasks ?? []).map((t: { id: string }) => t.id));
+            const tasks = saved.tasks ? [...saved.tasks, ...fresh.tasks.filter((t) => !ids.has(t.id))] : fresh.tasks;
+            return { ...fresh, ...saved, tasks };
+        }
     } catch {
         /* ignore */
     }

@@ -1,6 +1,6 @@
 // New project, one decision per step (PRD 12): type → how → details → team → review.
 import { useState } from "react";
-import { ArrowLeft, ArrowRight, Check, File04, Globe01, Plus, Users01 } from "@untitledui/icons";
+import { ArrowLeft, ArrowRight, Check, File04, Globe01, Plus, Users01 } from "@/icons";
 import { useNavigate } from "react-router";
 import { Button } from "@/components/base/buttons/button";
 import { Input } from "@/components/base/input/input";

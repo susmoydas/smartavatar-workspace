@@ -1,7 +1,7 @@
 // Time (SRS 6.5): tabs Week, Month, Workload, Report. Log hours is always visible.
 // Workload and Report carry the admin cue for people who see everyone.
 import { useState } from "react";
-import { Shield01 } from "@untitledui/icons";
+import { Shield01 } from "@/icons";
 import { useSearchParams } from "react-router";
 import { Card, PageHeader, Segmented } from "@/components/app/ui";
 import { fmtMin } from "@/data/dates";

@@ -182,6 +182,9 @@ export const HANDOVERS: Handover[] = [
 const today = new Date();
 const d = (n: number) => toKey(addDays(today, n));
 
+/** Days from today until Sunday (0 on Sunday). */
+const TO_SUN = (7 - new Date().getDay()) % 7;
+
 export const TASKS: Task[] = [
     { id: "t1", title: "D2.1 Market analysis report", projectId: "viteia", wp: "WP2", status: "In progress", priority: "High", due: d(5), estimate: 40, responsible: ["susmoy", "emma"], accountable: "jose", consulted: ["neeli"], informed: ["rafi"], pinned: true,
         description: "Desk research and interviews on AI tutoring in vocational education. Feeds D2.2 and the WP3 design brief.",
@@ -210,6 +213,24 @@ export const TASKS: Task[] = [
         description: "Sign agreements with two Dutch VET schools for the classroom pilot.", subtasks: [], comments: [], history: [] },
     { id: "t11", title: "Admin: monthly IT check", projectId: INTERNAL_ID, status: "To do", priority: "Low", due: d(7), estimate: 2, recurrence: "monthly", responsible: ["sabbir", "susmoy"], accountable: "mahbubul", consulted: [], informed: [],
         description: "Check laptops and licences.", subtasks: [], comments: [], history: [] },
+    // Extra demo tasks so every "My tasks" tab (Late, Today, This week, Later) has realistic rows.
+    { id: "t13", title: "Fix spacing on the Time week grid", projectId: "app", status: "In progress", priority: "High", due: d(-3), estimate: 4, responsible: ["susmoy"], accountable: "rafi", consulted: [], informed: [],
+        description: "Week grid cells overlap at 1280px. Align with the Untitled table spacing.", acceptance: "No overlap at 1280px and 1024px.", subtasks: [{ id: "t13a", title: "Check 1280px", done: true, ownerId: "susmoy" }, { id: "t13b", title: "Check 1024px", done: false, ownerId: "susmoy" }], comments: [], history: [] },
+    { id: "t14", title: "Export icons for the careers page", projectId: "website-careers", status: "To do", priority: "Medium", due: d(-1), estimate: 2, responsible: ["susmoy"], accountable: "jose", consulted: ["tania"], informed: [],
+        description: "SVG icons for the four benefit blocks.", subtasks: [], comments: [], history: [] },
+    { id: "t15", title: "Review handover notes template", projectId: INTERNAL_ID, status: "To do", priority: "Low", due: d(0), estimate: 1, responsible: ["susmoy"], accountable: "mahbubul", consulted: [], informed: ["rafi"],
+        description: "Make the end-of-day handover quicker to fill in.", subtasks: [], comments: [], history: [] },
+    { id: "t16", title: "Empty states for Inbox and Files", projectId: "app", status: "To do", priority: "Medium", due: d(TO_SUN > 0 ? 1 : 0), estimate: 5, responsible: ["susmoy"], accountable: "rafi", consulted: ["sabbir"], informed: [],
+        description: "Friendly empty states using Untitled featured icons.", subtasks: [], comments: [], history: [] },
+    { id: "t17", title: "Pilot school survey layout", projectId: "viteia-pilot-nl", status: "To do", priority: "Medium", due: d(TO_SUN), estimate: 6, responsible: ["susmoy", "emma"], accountable: "emma", consulted: [], informed: ["jose"],
+        description: "Two-page survey for teachers in the pilot schools.", subtasks: [], comments: [], history: [] },
+    { id: "t18", title: "Login screen polish", projectId: "app", status: "In review", priority: "Medium", due: d(TO_SUN > 1 ? 2 : TO_SUN), estimate: 3, responsible: ["susmoy"], accountable: "jose", consulted: [], informed: [],
+        description: "Final spacing and states on the sign-in page.", subtasks: [], comments: [], history: [] },
+    { id: "t19", title: "D5.1 Communication plan visuals", projectId: "viteia", wp: "WP5", status: "To do", priority: "Low", due: d(21), estimate: 10, responsible: ["susmoy"], accountable: "emma", consulted: ["jose"], informed: [],
+        description: "Diagrams and cover for the communication plan.", subtasks: [], comments: [], history: [] },
+    { id: "t20", title: "Dashboard chart colours check", projectId: "app", status: "To do", priority: "Low", due: d(12), estimate: 2, responsible: ["sabbir"], accountable: "susmoy", consulted: [], informed: [],
+        description: "Sabbir checks contrast; you approve.", subtasks: [], comments: [], history: [] },
+
 ];
 
 export interface Meeting {
@@ -407,3 +428,21 @@ export const DELIVERABLES = [
 ];
 
 export const CURRENT_USER_ID = "susmoy";
+
+// People added on the People page (Add person). Kept in localStorage and merged into PEOPLE and
+// project members at start, so a new hire shows up in every picker, on Today and in Time.
+const ADDED_KEY = "smartavatar-added-people-v1";
+type Added = { person: Person; projectIds: string[] };
+const readAdded = (): Added[] => {
+    try { return JSON.parse(localStorage.getItem(ADDED_KEY) ?? "[]") as Added[]; } catch { return []; }
+};
+const applyAdded = ({ person, projectIds }: Added) => {
+    if (!PEOPLE.some((p) => p.id === person.id)) PEOPLE.push(person);
+    for (const pr of PROJECTS) if ((projectIds.includes(pr.id) || pr.id === "internal") && !pr.members.includes(person.id)) pr.members.push(person.id);
+};
+if (typeof localStorage !== "undefined") readAdded().forEach(applyAdded);
+
+export const addPerson = (person: Person, projectIds: string[]) => {
+    applyAdded({ person, projectIds });
+    localStorage.setItem(ADDED_KEY, JSON.stringify([...readAdded(), { person, projectIds }]));
+};

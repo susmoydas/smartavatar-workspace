@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronDown, Plus, SearchLg } from "@untitledui/icons";
+import { ChevronDown, Plus, SearchLg } from "@/icons";
 import type { Selection } from "react-aria-components";
 import { Autocomplete, SearchField, SubmenuTrigger, useFilter } from "react-aria-components";
 import { Button } from "@/components/base/buttons/button";

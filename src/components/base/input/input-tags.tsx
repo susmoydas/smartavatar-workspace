@@ -1,6 +1,6 @@
 import type { Key, KeyboardEvent, ReactNode } from "react";
 import { useCallback, useMemo, useRef, useState } from "react";
-import { HelpCircle, InfoCircle } from "@untitledui/icons";
+import { HelpCircle, InfoCircle } from "@/icons";
 import { Group as AriaGroup, Input as AriaInput } from "react-aria-components";
 import { HintText } from "@/components/base/input/hint-text";
 import { Label } from "@/components/base/input/label";

@@ -1,15 +1,17 @@
 // People and roles (PRD section 16). Others see name, role, team, local time and projects; hours stay hidden.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 import { Dialog, Modal, ModalOverlay } from "@/components/application/modals/modal";
 import { Badge } from "@/components/base/badges/badges";
 import { Button } from "@/components/base/buttons/button";
 import { Input } from "@/components/base/input/input";
 import { Table, TableCard } from "@/components/application/table/table";
-import { Shield01 } from "@untitledui/icons";
+import { Shield01 } from "@/icons";
 import { Card, PageHeader, PersonAvatar, PersonLine, ProjectTag, Segmented } from "@/components/app/ui";
 import { fmtDate, fmtMin } from "@/data/dates";
-import { CURRENT_USER_ID, PEOPLE, PROJECTS, ROLE_LABEL, personById } from "@/data/mock";
+import { Select } from "@/components/base/select/select";
+import { CURRENT_USER_ID, PEOPLE, PROJECTS, ROLE_LABEL, addPerson, personById, type Person } from "@/data/mock";
+import type { Role } from "@/data/mock";
 import { useStore } from "@/store/app-store";
 
 export const PeoplePage = () => {
@@ -18,9 +20,13 @@ export const PeoplePage = () => {
     const { isAdmin, isManager, setToast } = useStore();
     const [ptab, setPtab] = useState<"people" | "access" | "teams">("people");
     const open = personById(params.get("open") ?? undefined);
+    const [adding, setAddingState] = useState(params.get("add") === "1");
+    const setAdding = (v: boolean) => { setAddingState(v); if (!v && params.get("add")) setParams({}); };
+    useEffect(() => { if (params.get("add") === "1") setAddingState(true); }, [params]);
+    const [, bump] = useState(0);
     return (
         <>
-            <PageHeader title="People and roles" subtitle="About 20 people in the Netherlands, Bangladesh and Denmark, one shared day on Amsterdam time." actions={<Segmented value={group} onChange={setGroup} options={[{ id: "all", label: "Everyone" }, { id: "Europe", label: "Europe" }, { id: "Bangladesh", label: "Bangladesh" }]} />} />
+            <PageHeader title="People and roles" subtitle="About 20 people in the Netherlands, Bangladesh and Denmark, one shared day on Amsterdam time." actions={<div className="flex items-center gap-3">{isAdmin && <Button onClick={() => setAdding(true)}>+ Add person</Button>}<Segmented value={group} onChange={setGroup} options={[{ id: "all", label: "Everyone" }, { id: "Europe", label: "Europe" }, { id: "Bangladesh", label: "Bangladesh" }]} /></div>} />
             <div className="mb-6"><Segmented value={ptab} onChange={setPtab} options={[{ id: "people", label: "People" }, ...(isAdmin ? [{ id: "access" as const, label: <span className="inline-flex items-center gap-1.5 text-brand-secondary" title="Restricted: admins">Access and audit<Shield01 className="size-3.5" /></span> }] : []), { id: "teams", label: "Teams" }]} /></div>
             {ptab === "access" && isAdmin && <AccessTab />}
             {ptab === "teams" && (
@@ -48,6 +54,7 @@ export const PeoplePage = () => {
                     </button>
                 ))}
             </div>}
+            {adding && <AddPersonModal onClose={() => setAdding(false)} onAdded={(name) => { bump((n) => n + 1); setToast(`${name} added. They get a sign-in email and see their projects on first login.`); }} />}
             {open && <PersonModal id={open.id} onClose={() => setParams({})} />}
         </>
     );
@@ -159,5 +166,67 @@ const AccessTab = () => {
                 </ol>
             </Card>
         </div>
+    );
+};
+
+/** Add person (SRS 8.3 "adding people", admins only): account, role, approver and projects in one step. */
+const AddPersonModal = ({ onClose, onAdded }: { onClose: () => void; onAdded: (name: string) => void }) => {
+    const [name, setName] = useState("");
+    const [email, setEmail] = useState("");
+    const [jobTitle, setJobTitle] = useState("");
+    const [country, setCountry] = useState<Person["country"]>("Bangladesh");
+    const [team, setTeam] = useState("Engineering");
+    const [role, setRole] = useState<Role>("member");
+    const [approverId, setApproverId] = useState("mahbubul");
+    const [projectIds, setProjectIds] = useState<string[]>([]);
+    const teams = [...new Set(PEOPLE.map((p) => p.team))];
+    const ok = name.trim() && email.includes("@");
+    const save = () => {
+        const id = name.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-") + "-" + Date.now().toString(36).slice(-4);
+        const initials = name.trim().split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
+        addPerson({ id, name: name.trim(), initials, jobTitle: jobTitle || "New colleague", country, office: country === "Bangladesh" ? "Bangladesh" : "Europe", team, role, weeklyHours: 40, approverId }, projectIds);
+        onAdded(name.trim());
+        onClose();
+    };
+    const opts = (xs: string[]) => xs.map((x) => ({ id: x, label: x }));
+    return (
+        <ModalOverlay isOpen onOpenChange={(o) => !o && onClose()} isDismissable>
+            <Modal className="max-w-lg">
+                <Dialog aria-label="Add person">
+                    <div className="flex max-h-[80vh] flex-col gap-4 overflow-y-auto p-6">
+                        <div>
+                            <h2 className="text-lg font-semibold text-primary">Add a new person</h2>
+                            <p className="text-sm text-tertiary">Step 1 who they are · Step 2 what they may do · Step 3 which projects</p>
+                        </div>
+                        <p className="text-xs font-semibold text-quaternary uppercase">1 · Who</p>
+                        <Input label="Full name" value={name} onChange={setName} placeholder="e.g. Nusrat Jahan" />
+                        <Input label="Work email" value={email} onChange={setEmail} placeholder="name@smartavatar.nl" hint="The sign-in link goes here." />
+                        <div className="grid grid-cols-2 gap-3">
+                            <Input label="Job title" value={jobTitle} onChange={setJobTitle} placeholder="Designer" />
+                            <Select label="Country" selectedKey={country} onSelectionChange={(k) => setCountry(k as Person["country"])} items={opts(["Bangladesh", "Netherlands", "Denmark"])}>{(i) => <Select.Item id={i.id} label={i.label} />}</Select>
+                        </div>
+                        <p className="text-xs font-semibold text-quaternary uppercase">2 · Role and approver</p>
+                        <div className="grid grid-cols-2 gap-3">
+                            <Select label="Role" selectedKey={role} onSelectionChange={(k) => setRole(k as Role)} items={(["member", "pm", "owner", "admin"] as Role[]).map((r) => ({ id: r, label: ROLE_LABEL[r] }))}>{(i) => <Select.Item id={i.id} label={i.label} />}</Select>
+                            <Select label="Team" selectedKey={team} onSelectionChange={(k) => setTeam(String(k))} items={opts(teams)}>{(i) => <Select.Item id={i.id} label={i.label} />}</Select>
+                        </div>
+                        <p className="-mt-2 text-sm text-tertiary">{role === "member" ? "Sees own tasks and hours. Cannot see others' hours." : role === "pm" ? "Runs projects day to day, assigns tasks, approves hours for their projects." : role === "owner" ? "Owns projects, approves hours and leave, sees project reports." : "Everything, including company settings and adding people."}</p>
+                        <Select label="Approves their hours and leave" selectedKey={approverId} onSelectionChange={(k) => setApproverId(String(k))} items={PEOPLE.filter((p) => p.role !== "member").map((p) => ({ id: p.id, label: `${p.name} · ${ROLE_LABEL[p.role]}` }))}>{(i) => <Select.Item id={i.id} label={i.label} />}</Select>
+                        <p className="text-xs font-semibold text-quaternary uppercase">3 · Projects</p>
+                        <div className="flex flex-wrap gap-2">
+                            {PROJECTS.filter((pr) => pr.id !== "internal").map((pr) => {
+                                const on = projectIds.includes(pr.id);
+                                return <button key={pr.id} type="button" aria-pressed={on} onClick={() => setProjectIds(on ? projectIds.filter((x) => x !== pr.id) : [...projectIds, pr.id])} className={on ? "rounded-full bg-brand-primary px-3 py-1.5 text-sm font-semibold text-brand-secondary ring-2 ring-brand-solid ring-inset" : "rounded-full bg-primary px-3 py-1.5 text-sm text-secondary ring-1 ring-primary ring-inset hover:bg-primary_hover"}>{on ? "✓ " : ""}{pr.name}</button>;
+                            })}
+                        </div>
+                        <p className="text-sm text-tertiary">Everyone is also in Internal (meetings, training). You can change all of this later.</p>
+                    </div>
+                    <div className="flex justify-end gap-2 border-t border-secondary px-6 py-4">
+                        <Button color="secondary" onClick={onClose}>Cancel</Button>
+                        <Button isDisabled={!ok} onClick={save}>Add and send invite</Button>
+                    </div>
+                </Dialog>
+            </Modal>
+        </ModalOverlay>
     );
 };

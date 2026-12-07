@@ -1,6 +1,6 @@
 // Inbox (PRD section 6): list with a preview pane, To decide and Unread, quick actions in the row.
 import { useState } from "react";
-import { Archive, Check, CheckCircle } from "@untitledui/icons";
+import { Archive, Check, CheckCircle } from "@/icons";
 import { Link, useSearchParams } from "react-router";
 import { Badge } from "@/components/base/badges/badges";
 import { Button } from "@/components/base/buttons/button";

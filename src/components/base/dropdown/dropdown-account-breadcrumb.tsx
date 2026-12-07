@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronSelectorVertical } from "@untitledui/icons";
+import { ChevronSelectorVertical } from "@/icons";
 import { Button as AriaButton, MenuItem as AriaMenuItem } from "react-aria-components";
 import { Avatar } from "@/components/base/avatar/avatar";
 import { Dropdown } from "@/components/base/dropdown/dropdown";

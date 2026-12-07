@@ -1,7 +1,7 @@
 // Employee first day (PRD section 3, "First day flow"), one step per screen:
 // welcome → your profile → how time works → pick your first task → Home.
 import { useState } from "react";
-import { ArrowLeft, ArrowRight, Check, CheckCircle, ClockStopwatch, PlayCircle } from "@untitledui/icons";
+import { ArrowLeft, ArrowRight, Check, CheckCircle, ClockStopwatch, PlayCircle } from "@/icons";
 import { useNavigate } from "react-router";
 import { Button } from "@/components/base/buttons/button";
 import { Input } from "@/components/base/input/input";

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="bn"><head><meta charset="utf-8"><title>SmartAvatar — এক পাতায় পুরো ফ্লো</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+@page{size:A4 landscape;margin:10mm}
+*{box-sizing:border-box}
+body{font-family:"Hind Siliguri","Inter",system-ui,sans-serif;color:#101828;margin:0;font-size:12.5px;line-height:1.45}
+h1{font-size:22px;margin:0}
+.sub{color:#475467;margin:2px 0 12px}
+.lane{display:grid;grid-template-columns:110px 1fr;gap:10px;margin-bottom:10px;align-items:stretch}
+.who{border-radius:10px;padding:10px;font-weight:700;display:flex;flex-direction:column;justify-content:center}
+.who small{font-weight:500;color:#475467}
+.pm{background:#EFF8FF}.mem{background:#F3FEE7}.acc{background:#FEF6EE}.mgr{background:#F4F3FF}
+.steps{display:flex;align-items:stretch;gap:0}
+.step{flex:1;border:1px solid #D0D5DD;border-radius:10px;padding:8px 10px;background:#fff}
+.step b.n{display:inline-flex;width:20px;height:20px;border-radius:50%;background:#66C61C;color:#fff;align-items:center;justify-content:center;font-size:11px;margin-right:4px}
+.step .t{font-weight:700}
+.step .where{margin-top:4px;font-family:Inter,sans-serif;font-size:11px;color:#3B7C0F;background:#F3FEE7;border-radius:6px;padding:2px 6px;display:inline-block}
+.step p{margin:4px 0 0;color:#344054}
+.arr{width:22px;display:flex;align-items:center;justify-content:center;color:#98A2B3;font-size:18px}
+.down{text-align:center;color:#98A2B3;font-size:16px;margin:-6px 0 2px 120px}
+.foot{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:6px}
+.box{border:1px dashed #D0D5DD;border-radius:10px;padding:8px 10px}
+.box b{display:block}
+.rule{background:#FEF3F2;border-color:#FDA29B}
+</style></head><body>
+<h1>SmartAvatar — এক পাতায় পুরো ফ্লো</h1>
+<p class="sub">বাম থেকে ডানে, উপর থেকে নিচে পড়ুন। সবুজ লেখাটা হলো কোথায় ক্লিক করবেন।</p>
+
+<div class="lane"><div class="who pm">PM / Owner<small>কাজ সাজান</small></div>
+<div class="steps">
+ <div class="step"><b class="n">1</b><span class="t">প্রজেক্ট খুলুন</span><br><span class="where">Sidebar → New project</span><p>নাম, ক্লায়েন্ট, টিম বেছে নিন।</p></div>
+ <div class="arr">→</div>
+ <div class="step"><b class="n">2</b><span class="t">টাস্ক বানান</span><br><span class="where">Tasks → + New task</span><p>কে করবে (Responsible) আর কে Done দেবে (Accountable), ডেডলাইন।</p></div>
+</div></div>
+<div class="down">↓ টাস্কটা মেম্বারের Today-তে চলে যায়</div>
+
+<div class="lane"><div class="who mem">মেম্বার<small>প্রতিদিন</small></div>
+<div class="steps">
+ <div class="step"><b class="n">3</b><span class="t">সকালে দেখুন</span><br><span class="where">Today</span><p>Needs you আর My tasks: Late / Today / This week।</p></div>
+ <div class="arr">→</div>
+ <div class="step"><b class="n">4</b><span class="t">কাজ শুরু</span><br><span class="where">Tasks → বোর্ডে টেনে In progress</span><p>বা টাস্ক খুলে Start this task।</p></div>
+ <div class="arr">→</div>
+ <div class="step"><b class="n">5</b><span class="t">ঘণ্টা লিখুন</span><br><span class="where">Time → Day → − / + বা +1h</span><p>দিনের শেষে handover নোট লিখুন।</p></div>
+ <div class="arr">→</div>
+ <div class="step"><b class="n">6</b><span class="t">রিভিউতে দিন</span><br><span class="where">বোর্ডে টেনে Review</span><p>শুক্রবার Time → Month-এ সপ্তাহ Confirm।</p></div>
+</div></div>
+<div class="down">↓ Accountable ব্যক্তির Inbox-এ যায়</div>
+
+<div class="lane"><div class="who acc">Accountable<small>শেষ সিদ্ধান্ত</small></div>
+<div class="steps">
+ <div class="step"><b class="n">7</b><span class="t">দেখে Done করুন</span><br><span class="where">Inbox → Review → Approve</span><p>ঠিক না হলে মন্তব্য দিয়ে ফেরত পাঠান। শুধু Accountable-ই Done দিতে পারেন।</p></div>
+ <div class="arr">→</div>
+ <div class="step"><b class="n">8</b><span class="t">ঘণ্টা ও ছুটি অনুমোদন</span><br><span class="where">Inbox</span><p>টাইমশিট, ছুটি আর খরচের আবেদন একই জায়গায়।</p></div>
+</div></div>
+<div class="down">↓</div>
+
+<div class="lane"><div class="who mgr">Owner / Admin<small>বড় ছবি</small></div>
+<div class="steps">
+ <div class="step"><b class="n">9</b><span class="t">অবস্থা দেখুন</span><br><span class="where">Dashboard</span><p>কোন প্রজেক্ট পিছিয়ে, কার টাইমশিট বাকি, সপ্তাহে কত ঘণ্টা। যেকোনো সংখ্যায় ক্লিক করলে বিস্তারিত।</p></div>
+ <div class="arr">→</div>
+ <div class="step"><b class="n">10</b><span class="t">লোক ও নিয়ম</span><br><span class="where">People and roles · Settings</span><p>কাকে কোন রোল, ছুটির নিয়ম, ছুটির দিন।</p></div>
+</div></div>
+
+<div class="foot">
+ <div class="box"><b>পাশের কাজ</b>Calendar — মিটিং, ডেডলাইন, কে ছুটিতে। Leave and expenses — নিজের ছুটি বা খরচের আবেদন (+ New)।</div>
+ <div class="box"><b>মনে রাখার এক লাইন</b>PM টাস্ক দেয় → মেম্বার কাজ করে ও ঘণ্টা লেখে → Accountable Done দেয় → Owner Dashboard-এ দেখে।</div>
+ <div class="box rule"><b>যেটা আটকে যায়</b>মেম্বার নিজে টাস্ক Done-এ টানলে অ্যাপ বাধা দেবে, যদি না তিনি নিজেই Accountable হন।</div>
+</div>
+</body></html>

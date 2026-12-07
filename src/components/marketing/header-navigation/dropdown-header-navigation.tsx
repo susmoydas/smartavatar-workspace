@@ -1,4 +1,4 @@
-import { BookClosed, FileCode01, LifeBuoy01, PlayCircle, Stars02 } from "@untitledui/icons";
+import { BookClosed, FileCode01, LifeBuoy01, PlayCircle, Stars02 } from "@/icons";
 import { NavMenuItemLink } from "./base-components/nav-menu-item";
 
 const items = [

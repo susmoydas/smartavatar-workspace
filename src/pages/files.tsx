@@ -1,6 +1,6 @@
 // Files (PRD section 17): stored in SharePoint, one folder per project, searchable.
 import { useState } from "react";
-import { Folder, SearchLg, Upload01 } from "@untitledui/icons";
+import { Folder, SearchLg, Upload01 } from "@/icons";
 import { Button } from "@/components/base/buttons/button";
 import { Badge } from "@/components/base/badges/badges";
 import { Table, TableCard } from "@/components/application/table/table";

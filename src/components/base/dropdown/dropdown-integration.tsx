@@ -1,4 +1,4 @@
-import { ChevronDown, Copy01, TerminalSquare } from "@untitledui/icons";
+import { ChevronDown, Copy01, TerminalSquare } from "@/icons";
 import { Button } from "@/components/base/buttons/button";
 import { Dropdown } from "@/components/base/dropdown/dropdown";
 import {

@@ -1,7 +1,7 @@
 // Approvals: every decision an admin owes, in one queue, reviewed one item at a time.
 // Pattern from Harvest/Factorial/Personio: open the queue, approve, the next one appears.
 import { useMemo, useState } from "react";
-import { ArrowLeft, Check, CheckCircle, XClose } from "@untitledui/icons";
+import { ArrowLeft, Check, CheckCircle, XClose } from "@/icons";
 import { Link, useSearchParams } from "react-router";
 import { Badge } from "@/components/base/badges/badges";
 import { Button } from "@/components/base/buttons/button";

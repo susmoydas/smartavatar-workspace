@@ -1,6 +1,6 @@
 // Team time (TIM-16), Work hours breakdown (TIM-17) and Workload (TIM-18): for people who may see others' hours.
 import { useState } from "react";
-import { ChevronLeft, ChevronRight, Download01, Mail01 } from "@untitledui/icons";
+import { ChevronLeft, ChevronRight, Download01, Mail01 } from "@/icons";
 import { Badge } from "@/components/base/badges/badges";
 import { Button } from "@/components/base/buttons/button";
 import { Table, TableCard } from "@/components/application/table/table";

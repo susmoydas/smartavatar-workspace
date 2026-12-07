@@ -1,7 +1,7 @@
 // First-run layout (Untitled UI "progress steps" pattern): a plain white page,
 // logo top left, the steps as a horizontal tracker at the top, one question centred below.
 import type { ReactNode } from "react";
-import { Check } from "@untitledui/icons";
+import { Check } from "@/icons";
 import { UntitledLogoMinimal } from "@/components/foundations/logo/untitledui-logo-minimal";
 import { cx } from "@/utils/cx";
 

@@ -1,5 +1,5 @@
 import type { HTMLAttributes } from "react";
-import { AlertCircle } from "@untitledui/icons";
+import { AlertCircle } from "@/icons";
 import { cx } from "@/utils/cx";
 
 export interface IllustrationProps extends HTMLAttributes<HTMLDivElement> {

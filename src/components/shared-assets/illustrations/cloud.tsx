@@ -1,5 +1,5 @@
 import type { HTMLAttributes } from "react";
-import { SearchLg } from "@untitledui/icons";
+import { SearchLg } from "@/icons";
 import { cx } from "@/utils/cx";
 
 export interface IllustrationProps extends HTMLAttributes<HTMLDivElement> {

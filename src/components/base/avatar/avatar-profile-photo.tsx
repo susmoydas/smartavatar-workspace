@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { User01 } from "@untitledui/icons";
+import { User01 } from "@/icons";
 import { cx } from "@/utils/cx";
 import { type AvatarProps } from "./avatar";
 import { AvatarBadgeSizeContext, AvatarOnlineIndicator, VerifiedTick, badgePositions } from "./base-components";

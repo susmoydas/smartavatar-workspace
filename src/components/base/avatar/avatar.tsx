@@ -1,5 +1,5 @@
 import { type FC, type ReactNode, useState } from "react";
-import { User01 } from "@untitledui/icons";
+import { User01 } from "@/icons";
 import { cx } from "@/utils/cx";
 import { AvatarBadgeSizeContext, AvatarCount, AvatarOnlineIndicator, VerifiedTick, badgePositions } from "./base-components";
 

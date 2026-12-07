@@ -1,7 +1,7 @@
 // Todoist-style task list: Today / Upcoming / All, quick add in one line, a round checkbox per task.
 // Quick add understands: "#viteia" (project), "today", "tomorrow", "mon".."sun", "dd-mm", and "p1/p2/p3" (priority).
 import { useMemo, useState } from "react";
-import { Calendar, CheckCircle, Hash01, PlayCircle, Plus } from "@untitledui/icons";
+import { Calendar, CheckCircle, Hash01, PlayCircle, Plus } from "@/icons";
 import { Badge } from "@/components/base/badges/badges";
 import { Button } from "@/components/base/buttons/button";
 import { addDays, dayName, fmtDate, toKey } from "@/data/dates";

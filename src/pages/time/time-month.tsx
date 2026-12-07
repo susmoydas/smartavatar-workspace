@@ -1,6 +1,6 @@
 // "My month": PRD section 10. Your approver confirms, an admin approves; nothing to fill in here.
 import { useState } from "react";
-import { AlertTriangle, CheckCircle, ChevronLeft, ChevronRight, Download01, Send01 } from "@untitledui/icons";
+import { AlertTriangle, CheckCircle, ChevronLeft, ChevronRight, Download01, Send01 } from "@/icons";
 import { Badge } from "@/components/base/badges/badges";
 import { Button } from "@/components/base/buttons/button";
 import { Card, StatCard } from "@/components/app/ui";
@@ -132,7 +132,7 @@ export const TimeMonth = () => {
                             </span>
                         ))}
                     </div>
-                    <div className="mt-2 grid grid-cols-7 gap-2">
+                    <div className="mt-2 grid grid-cols-7 gap-1.5">
                         {cells.map((d, i) => {
                             if (!d) return <span key={`x${i}`} />;
                             const k = toKey(d);
@@ -148,13 +148,13 @@ export const TimeMonth = () => {
                                     disabled={we || k > todayKey}
                                     onClick={() => setAddDate(k)}
                                     className={cx(
-                                        "flex h-16 flex-col items-start rounded-lg p-2 text-left",
+                                        "flex h-16 min-w-0 flex-col items-start rounded-lg p-2 text-left",
                                         we ? "bg-transparent" : miss ? "bg-error-primary ring-1 ring-error_subtle" : lv || hol ? "bg-secondary" : k > todayKey ? "bg-primary ring-1 ring-secondary" : "bg-brand-primary hover:bg-brand-secondary",
                                     )}
                                 >
-                                    <span className="text-xs text-tertiary">{fmtDate(d).slice(0, 5)}</span>
-                                    <span className={cx("mt-auto text-sm font-semibold", miss ? "text-error-primary" : lv || hol ? "text-tertiary" : "text-primary")}>
-                                        {we ? "" : lv ? "Leave" : hol ? hol.name.split(" ")[0] : miss ? "0h" : k > todayKey ? "" : fmtMin(min)}
+                                    <span className="text-xs font-medium text-tertiary">{d.getDate()}</span>
+                                    <span className={cx("mt-auto w-full truncate whitespace-nowrap text-sm font-semibold tabular-nums", miss ? "text-error-primary" : lv || hol ? "text-tertiary" : "text-primary")}>
+                                        {we ? "" : lv ? "Leave" : hol ? hol.name.split(" ")[0] : miss ? "0h" : k > todayKey ? "" : `${Math.round((min / 60) * 10) / 10}h`}
                                     </span>
                                 </button>
                             );

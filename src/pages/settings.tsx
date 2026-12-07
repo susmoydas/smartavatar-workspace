@@ -1,6 +1,6 @@
 // Settings (PRD section 22) and Support (SUP-1).
 import { useState } from "react";
-import { Mail01, Shield01 } from "@untitledui/icons";
+import { Mail01, Shield01 } from "@/icons";
 import { Button } from "@/components/base/buttons/button";
 import { Select } from "@/components/base/select/select";
 import { Toggle } from "@/components/base/toggle/toggle";

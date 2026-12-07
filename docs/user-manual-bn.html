@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<title>SmartAvatar Workspace: ইউজার ম্যানুয়াল</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+  @page { size: A4; margin: 16mm 14mm 18mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Hind Siliguri", "Inter", system-ui, sans-serif; color: #1f2937; font-size: 13.5px; line-height: 1.7; margin: 0; }
+  .en { font-family: "Inter", sans-serif; font-weight: 600; color: #3B7C0F; white-space: nowrap; }
+  h1 { font-size: 30px; margin: 0 0 6px; color: #111827; }
+  h2 { font-size: 19px; margin: 0 0 10px; padding-bottom: 6px; border-bottom: 2px solid #66C61C; color: #111827; break-after: avoid; }
+  h3 { font-size: 15px; margin: 18px 0 4px; color: #111827; break-after: avoid; }
+  section { break-before: page; }
+  section.first { break-before: auto; }
+  p { margin: 4px 0 8px; }
+  .sub { color: #6b7280; }
+  .box { background: #F3FEE7; border: 1px solid #C5F79A; border-radius: 10px; padding: 10px 14px; margin: 10px 0; break-inside: avoid; }
+  .warn { background: #FFFAEB; border-color: #FEDF89; }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0 12px; }
+  th, td { text-align: left; vertical-align: top; padding: 7px 9px; border-bottom: 1px solid #e5e7eb; }
+  th { background: #f9fafb; font-size: 12.5px; color: #374151; }
+  tr { break-inside: avoid; }
+  ol, ul { margin: 4px 0 8px; padding-left: 22px; }
+  li { margin: 3px 0; }
+  ol.steps > li { margin: 6px 0; }
+  .cover { height: 250mm; display: flex; flex-direction: column; justify-content: center; }
+  .cover .mark { width: 56px; height: 56px; border-radius: 14px; background: #66C61C; margin-bottom: 20px; }
+  .toc li { margin: 4px 0; }
+  .k { font-family: "Inter", sans-serif; font-size: 12px; border: 1px solid #d1d5db; border-bottom-width: 2px; border-radius: 5px; padding: 0 6px; background: #f9fafb; }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <div class="mark"></div>
+  <h1>SmartAvatar Workspace</h1>
+  <p style="font-size:20px;margin:0 0 18px;color:#374151">ইউজার ম্যানুয়াল: শুরু থেকে প্রতিদিনের কাজ পর্যন্ত</p>
+  <p class="sub">MVP সংস্করণ · ৩ ডিসেম্বর ২০২৬<br>নেদারল্যান্ডস ও বাংলাদেশ টিমের জন্য একটা জায়গা: টাস্ক, কাজের ঘণ্টা, ছুটি, খরচ আর অনুমোদন।</p>
+  <div class="box" style="margin-top:28px">
+    <b>সূচিপত্র</b>
+    <ol class="toc">
+      <li>শুরুর আগে জেনে নিন</li>
+      <li>লগইন আর প্রথমবার ঢোকা</li>
+      <li>স্ক্রিন চেনা: মেনু আর উপরের বার</li>
+      <li>Today: প্রতিদিনের হোম</li>
+      <li>Tasks: টাস্ক দেখা, বানানো, শেষ করা</li>
+      <li>Time: কাজের ঘণ্টা লেখা আর মাস Confirm</li>
+      <li>Leave and expenses: ছুটি আর খরচ</li>
+      <li>Inbox, Approvals আর Calendar</li>
+      <li>Projects, Files আর Dashboard (ম্যানেজার)</li>
+      <li>People, Activity, Settings, Support</li>
+      <li>রোল অনুযায়ী প্রতিদিনের রুটিন</li>
+      <li>প্রশ্নোত্তর আর সমস্যা হলে</li>
+    </ol>
+  </div>
+</div>
+
+<section>
+<h2>১. শুরুর আগে জেনে নিন</h2>
+<p>SmartAvatar Workspace একটা ওয়েব অ্যাপ। ব্রাউজারে (Chrome, Edge বা Safari) খুলতে হয়, কিছু ইনস্টল করতে হয় না। ল্যাপটপ বা ডেস্কটপে ব্যবহারের জন্য বানানো, স্ক্রিন অন্তত ১২৮০ পিক্সেল চওড়া হলে ভালো।</p>
+
+<h3>চারটা রোল</h3>
+<table>
+  <tr><th>রোল</th><th>কে</th><th>কী করতে পারেন</th></tr>
+  <tr><td><b>Employee</b> (Member)</td><td>সাধারণত বাংলাদেশের ডেভেলপার, ডিজাইনার, টেস্টার</td><td>নিজের টাস্ক করা, ঘণ্টা লেখা, ছুটি ও খরচের আবেদন, কমেন্ট।</td></tr>
+  <tr><td><b>Project manager</b></td><td>নেদারল্যান্ডসের PM</td><td>উপরের সব, সাথে টাস্ক বানানো ও Assign, রিভিউ, টিমের ঘণ্টা ও ছুটি অনুমোদন, Dashboard, New project।</td></tr>
+  <tr><td><b>Project owner</b></td><td>প্রজেক্টের মালিক</td><td>PM-এর মতোই, নিজের প্রজেক্টে।</td></tr>
+  <tr><td><b>Admin</b></td><td>অফিস চালান</td><td>সব কিছু: সব প্রজেক্ট, মানুষ ও রোল, Finance, মাসের ঘণ্টার শেষ অনুমোদন, কোম্পানির সেটিংস।</td></tr>
+</table>
+
+<h3>RACI: টাস্কে কে কী</h3>
+<p>প্রতিটা টাস্কে চার ধরনের মানুষ থাকতে পারেন:</p>
+<ul>
+  <li><b>R – Responsible:</b> যিনি কাজটা করবেন।</li>
+  <li><b>A – Accountable:</b> যিনি কাজ দেখে অনুমোদন দেবেন। <b>শুধু তিনিই টাস্ক Done করতে পারেন।</b></li>
+  <li><b>C – Consulted:</b> যাঁর মতামত লাগবে।</li>
+  <li><b>I – Informed:</b> যাঁকে শুধু জানানো হবে।</li>
+</ul>
+
+<h3>দুই টাইমজোন</h3>
+<p>নেদারল্যান্ডস (NL) আর বাংলাদেশ (BD)-এর সময় আলাদা। শীতে বাংলাদেশ ৫ ঘণ্টা আগে থাকে, গ্রীষ্মে ৪ ঘণ্টা। তাই অ্যাপে deadline আর মিটিং দুই সময়েই লেখা থাকে, যেমন <span class="en">17:00 NL · 22:00 BD</span>।</p>
+
+<h3>তারিখ আর সময়</h3>
+<p>তারিখ লেখা হয় দিন-মাস-বছর ক্রমে (যেমন 05-12-2026)। ঘণ্টা লেখা হয় ৩০ মিনিটের ধাপে। <b>কোনো টাইমার নেই</b>, কাজ শেষে কত সময় লাগল সেটা বোতাম চেপে লিখে দিতে হয়।</p>
+
+<div class="box warn"><b>ডেমো সংস্করণ:</b> এখন অ্যাপে নমুনা ডেটা আছে (নমুনা মানুষ, প্রজেক্ট, টাস্ক)। যা যোগ বা বদল করবেন তা শুধু আপনার ব্রাউজারে সেভ হয়, অন্য কেউ দেখতে পান না। <span class="en">Settings → Reset demo data</span> চাপলে সব আবার শুরুর অবস্থায় ফিরে যায়।</div>
+</section>
+
+<section>
+<h2>২. লগইন আর প্রথমবার ঢোকা</h2>
+<h3>লগইন</h3>
+<ol class="steps">
+  <li>অ্যাপের লিংক খুলুন। <b>Sign in</b> পাতা আসবে।</li>
+  <li><b>Email</b> আর <b>Password</b> লিখুন। ডেমোতে যেকোনো ইমেইল আর পাসওয়ার্ড চলে।</li>
+  <li><span class="en">Sign in as (MVP demo)</span> ড্রপডাউন থেকে রোল বাছাই করুন: <b>Employee</b>, <b>Project manager</b> বা <b>Admin</b>। কোন রোলে ঢুকবেন তার উপর নির্ভর করে কী দেখবেন।</li>
+  <li><span class="en">Sign in</span> চাপুন। চাইলে <span class="en">Sign in with Microsoft</span>-ও চাপতে পারেন (ডেমোতে একইভাবে ঢোকায়)।</li>
+</ol>
+
+<h3>Admin হিসেবে প্রথমবার: Setup (৫ ধাপ)</h3>
+<p>উপরে ধাপগুলো দেখা যায়। প্রতিটা শেষ করে <span class="en">Continue</span> চাপুন, পেছনে যেতে <span class="en">Back</span>।</p>
+<ol class="steps">
+  <li><b>Your workspace:</b> কোম্পানির নাম লিখুন (<span class="en">Company name</span>), আর অফিস বাছাই করুন (নেদারল্যান্ডস, বাংলাদেশ)। বাছাই করা কার্ড সবুজ হয়ে টিক চিহ্ন দেখায়।</li>
+  <li><b>Your team:</b> টিমের মানুষদের Email আর Role দিন। ভুল হলে <span class="en">Remove</span>।</li>
+  <li><b>Who approves:</b> কে ঘণ্টা আর ছুটি অনুমোদন দেবেন।</li>
+  <li><b>First project:</b> প্রথম প্রজেক্ট ইমপোর্ট করুন বা ফাঁকা দিয়ে শুরু করুন। চাইলে <span class="en">Skip for now</span>।</li>
+  <li><b>Ready:</b> এরপর আপনি Today পাতায় চলে যাবেন।</li>
+</ol>
+
+<h3>Employee হিসেবে প্রথমবার: Welcome (৪ ধাপ)</h3>
+<ol class="steps">
+  <li><b>Welcome:</b> শর্ত আর গোপনীয়তার নিয়ম মেনে নিন।</li>
+  <li><b>Your profile:</b> পদবি (<span class="en">Job title</span>) আর স্বাভাবিক কাজের সময় (<span class="en">Usual working hours</span>)। সহকর্মীরা এগুলো আপনার প্রোফাইলে দেখবেন।</li>
+  <li><b>How time works:</b> ঘণ্টা কীভাবে লেখা হয়, তার তিনটা ছোট কথা।</li>
+  <li><b>Your first task:</b> আপনার টাস্কগুলো থেকে একটা বেছে <span class="en">Start working</span> চাপুন। পরে করতে চাইলে <span class="en">Later</span>।</li>
+</ol>
+<p>Project manager প্রথমবার ঢুকলে সরাসরি Today-তে যান।</p>
+</section>
+
+<section>
+<h2>৩. স্ক্রিন চেনা: মেনু আর উপরের বার</h2>
+<h3>বাম পাশের মেনু</h3>
+<table>
+  <tr><th>অংশ</th><th>যা আছে</th></tr>
+  <tr><td><b>ME</b> (আমার)</td><td>Today, Inbox, Tasks, Calendar, Time, Leave and expenses</td></tr>
+  <tr><td><b>PROJECTS</b></td><td>আপনি যেসব প্রজেক্টে আছেন (Admin সব দেখেন), New project (শুধু ম্যানেজার), All projects, Files</td></tr>
+  <tr><td><b>COMPANY</b></td><td>Dashboard (শুধু ম্যানেজার), Activity, People and roles, Settings, Support</td></tr>
+</table>
+<p>মেনুতে সবুজ ঢাল চিহ্ন থাকলে বুঝবেন পেজটা শুধু Admin, Project manager আর Project owner-দের জন্য।</p>
+
+<h3>উপরের বার (সব পেজে একই)</h3>
+<table>
+  <tr><th>বোতাম</th><th>কাজ</th></tr>
+  <tr><td><span class="en">Search</span> <span class="k">Ctrl</span> <span class="k">K</span></td><td>টাস্ক, প্রজেক্ট বা মানুষের নাম লিখে খুঁজুন। আপনি যা খোলার অনুমতি রাখেন শুধু সেগুলোই আসে।</td></tr>
+  <tr><td><span class="en">Ask</span></td><td>সাধারণ ভাষায় প্রশ্ন করার জায়গা (ডেমো)।</td></tr>
+  <tr><td>ইনবক্স আইকন</td><td>লাল সংখ্যা মানে নতুন নোটিফিকেশন। ক্লিক করলে Inbox খোলে।</td></tr>
+  <tr><td><span class="en">Log hours</span></td><td>যেকোনো পেজ থেকে ঘণ্টা যোগ করা (অধ্যায় ৬ দেখুন)।</td></tr>
+  <tr><td><span class="en">+ New</span></td><td>নতুন কিছু বানানো: New task, Log hours, Leave request, Expense, আর ম্যানেজারদের জন্য New project।</td></tr>
+  <tr><td>রিসেট আইকন</td><td>ডেমো ডেটা শুরুর অবস্থায় ফেরানো।</td></tr>
+</table>
+
+<h3>কিবোর্ড শর্টকাট</h3>
+<p>কোনো টেক্সট ঘরে না লিখে থাকলে এগুলো কাজ করে। <span class="k">?</span> চাপলে পুরো তালিকা দেখায়।</p>
+<table>
+  <tr><td><span class="k">H</span> Today</td><td><span class="k">W</span> Tasks</td><td><span class="k">T</span> Time</td><td><span class="k">C</span> Calendar</td></tr>
+  <tr><td><span class="k">B</span> / <span class="k">I</span> Inbox</td><td><span class="k">D</span> Dashboard</td><td><span class="k">N</span> নতুন টাস্ক</td><td><span class="k">L</span> Log hours</td></tr>
+</table>
+
+<h3>Undo আর নোটিফিকেশন</h3>
+<p>কিছু যোগ বা বদল করলে স্ক্রিনের নিচে ছোট একটা কালো বার্তা আসে (যেমন "1h added to 03-12-2026")। ভুল হলে সেখানে <span class="en">Undo</span> চাপুন।</p>
+</section>
+
+<section>
+<h2>৪. Today: প্রতিদিনের হোম</h2>
+<p>লগইনের পর প্রথম এই পাতা আসে। সব রোলের জন্য একই রকম, শুধু ভেতরের তথ্য আপনার নিজের।</p>
+<table>
+  <tr><th>অংশ</th><th>কী দেখায় আর কী করবেন</th></tr>
+  <tr><td><b>Needs you</b></td><td>যেখানে আপনাকে কিছু করতে হবে: <b>Changes requested</b> (রিভিউয়ার কিছু ঠিক করতে বলেছেন), <b>Waiting for your review</b> (আপনি A, রিভিউ করুন), <b>Blocked</b> (কেউ আটকে আছেন)। যেকোনো লাইনে ক্লিক করলে টাস্ক খোলে।</td></tr>
+  <tr><td><b>Start this task</b></td><td>এখন কোন কাজটা ধরা উচিত, অ্যাপ সেটা দেখায়। এক ক্লিকে কাজ শুরু হয় আর টাস্ক In progress-এ যায়।</td></tr>
+  <tr><td><b>মিটিং</b></td><td>আজকের মিটিং, NL আর BD দুই সময়ে।</td></tr>
+  <tr><td><b>Next</b></td><td>সামনের টাস্কের তালিকা, deadline সহ।</td></tr>
+  <tr><td><b>Handover from the team</b></td><td>গতকাল টিমের অন্যরা কী শেষ করেছেন, কী চলছে, কোথায় আটকে আছেন। BD বা NL ট্যাগ দেখে বুঝবেন কোন অফিস থেকে।</td></tr>
+</table>
+<div class="box"><b>টিপ:</b> প্রতিদিন সকালে Today খুলে প্রথমে <b>Needs you</b> খালি করুন, তারপর <b>Start this task</b> থেকে কাজ শুরু করুন।</div>
+</section>
+
+<section>
+<h2>৫. Tasks: টাস্ক দেখা, বানানো, শেষ করা</h2>
+<h3>চারটা ভিউ</h3>
+<p>পাতার উপরে ডান দিকে চারটা বোতাম আছে:</p>
+<table>
+  <tr><th>ভিউ</th><th>কখন কাজে লাগে</th></tr>
+  <tr><td><span class="en">By status</span></td><td>বোর্ড। কলামগুলো: To do → In progress → Responsible sign-off → Locked → In review → Done। <b>কার্ড ধরে টেনে অন্য কলামে ছাড়লে স্ট্যাটাস বদলে যায়।</b> কোন কলামে ছাড়ছেন সেটা সবুজ হয়ে দেখায়।</td></tr>
+  <tr><td><span class="en">List</span></td><td>টেবিল। বাম পাশের টিক দিয়ে কয়েকটা টাস্ক বাছাই করে একসাথে Assign বা স্ট্যাটাস বদল করা যায়।</td></tr>
+  <tr><td><span class="en">Timeline</span></td><td>সময়রেখা। কোন টাস্ক কবে শুরু আর কবে শেষ।</td></tr>
+  <tr><td><span class="en">To-do</span></td><td>শুধু আপনার কাজ, সহজ চেকলিস্টের মতো।</td></tr>
+</table>
+<p>ভিউয়ের নিচে ফিল্টার আছে: <span class="en">My tasks</span> / <span class="en">Everyone's</span>, আর প্রজেক্ট বাছাই (<span class="en">All projects</span>)।</p>
+
+<h3>নতুন টাস্ক বানানো (সাধারণত PM)</h3>
+<ol class="steps">
+  <li><span class="en">+ New → New task</span> চাপুন, অথবা কিবোর্ডে <span class="k">N</span>।</li>
+  <li>টাস্কের নাম আর প্রজেক্ট দিন।</li>
+  <li><b>R</b> (কে করবেন) আর <b>A</b> (কে অনুমোদন দেবেন) বাছাই করুন। দরকার হলে C আর I।</li>
+  <li>Deadline আর Priority দিন। সেভ করুন।</li>
+</ol>
+<p>বারবার একই ধরনের কাজ হলে <span class="en">Templates</span> থেকে তৈরি টাস্কের সেট নিন।</p>
+
+<h3>টাস্ক খোলা: ডিটেইলস প্যানেল</h3>
+<p>যেকোনো টাস্কে ক্লিক করলে ডান পাশে প্যানেল খোলে। এতে থাকে:</p>
+<ul>
+  <li><b>Due:</b> deadline দুই সময়ে, যেমন <span class="en">Due 05-12-2026, 17:00 NL · 22:00 BD</span>।</li>
+  <li><b>Done means:</b> কাজ শেষ বলতে কী বোঝায় (acceptance criteria)। শুধু A বা ম্যানেজার লিখতে পারেন, বাকিরা পড়েন।</li>
+  <li><b>Checklist:</b> ছোট ছোট ধাপ, টিক দিয়ে শেষ করুন। <span class="en">Add subtask</span> দিয়ে ধাপ যোগ করা যায়।</li>
+  <li><b>Status</b> আর <b>Repeat</b> (প্রতিদিন, প্রতি সপ্তাহে বা প্রতি মাসে আবার হবে কিনা)।</li>
+  <li>নিচে কমেন্ট, ফাইল, ঘণ্টা আর পুরো ইতিহাস।</li>
+</ul>
+
+<h3>Employee (R) হিসেবে টাস্ক করা</h3>
+<ol class="steps">
+  <li>টাস্ক খুলে <b>Done means</b> আর Checklist পড়ুন।</li>
+  <li>কাজ শুরু করুন (Today-র <span class="en">Start this task</span>, অথবা বোর্ডে কার্ড In progress-এ টেনে আনুন)।</li>
+  <li>আটকে গেলে <span class="en">I'm blocked</span> চাপুন, কারণ বা প্রশ্ন লিখুন, পাঠান। টাস্কে হলুদ ব্যানার আসবে আর NL-এর Today-তে "Blocked" দেখাবে। সমস্যা মিটলে <span class="en">Unblock</span>।</li>
+  <li>কাজ শেষ হলে <span class="en">Responsible sign-off</span>, তারপর <span class="en">In review</span>। একাধিক R থাকলে সবার অনুমোদনের পর টাস্ক Locked হয়।</li>
+  <li>রিভিউয়ার পরিবর্তন চাইলে টাস্কে লাল বক্সে <b>Changes requested</b> দেখাবে, আর টাস্ক আবার In progress-এ ফিরবে। ঠিক করে আবার জমা দিন।</li>
+</ol>
+
+<h3>Accountable (A) হিসেবে রিভিউ করা</h3>
+<ol class="steps">
+  <li>Today-র <b>Waiting for your review</b> থেকে টাস্ক খুলুন।</li>
+  <li><b>Done means</b> মিলিয়ে কাজ দেখুন।</li>
+  <li>ঠিক থাকলে <span class="en">Approve and mark done</span>। ঠিক না থাকলে <span class="en">Request changes</span> চাপুন আর কী ঠিক করতে হবে লিখুন (না লিখলে পাঠানো যায় না)।</li>
+</ol>
+<div class="box warn">Done কলামে কার্ড শুধু A বা ম্যানেজার টেনে ছাড়তে পারেন। অন্য কেউ ছাড়লে "Only the Accountable person can mark this done" বার্তা আসে আর কার্ড আগের জায়গায় থেকে যায়।</div>
+</section>
+
+<section>
+<h2>৬. Time: কাজের ঘণ্টা লেখা আর মাস Confirm</h2>
+<p>উপরে ট্যাব: <span class="en">Day</span>, <span class="en">Week</span>, <span class="en">Month</span>। ম্যানেজাররা বাড়তি পান <span class="en">Team time</span> আর <span class="en">Hours by project</span>।</p>
+
+<h3>Day: প্রতিদিন ঘণ্টা লেখা (সবচেয়ে সহজ উপায়)</h3>
+<ol class="steps">
+  <li><span class="en">Time → Day</span> খুলুন। উপরে সপ্তাহের দিনগুলো থাকে, যেকোনো দিনে ক্লিক করে সেই দিনে যান।</li>
+  <li>নিচে আপনার টাস্কগুলো দেখায় (<span class="en">Tap to add time</span>)। যে টাস্কে কাজ করেছেন সেটায় চাপুন।</li>
+  <li>সময় বাড়াতে বা কমাতে <b>+</b> / <b>–</b> চাপুন, প্রতি চাপে ৩০ মিনিট।</li>
+  <li>চাইলে নোট লিখুন (<span class="en">What did you work on?</span>)।</li>
+  <li>টাস্কের বাইরের কাজ হলে <span class="en">Something else</span>।</li>
+  <li>উপরে "X left to log" দেখায় আজ আর কত ঘণ্টা বাকি। পুরো হলে <b>Day complete</b>।</li>
+</ol>
+
+<h3>End of day handover (দিনের শেষে)</h3>
+<p>আজকের দিন খোলা থাকলে Day পাতার নিচে চারটা ঘর আসে: <b>আজ কী শেষ হলো</b>, <b>কী চলছে</b>, <b>কোথায় আটকে আছি</b>, <b>NL-এর জন্য প্রশ্ন</b>। প্রতিটায় সর্বোচ্চ ২৮০ অক্ষর। লিখে <span class="en">Send</span> চাপুন। পরের দিন অন্য টিম এটা Today-তে দেখবে। ভুল হলে <span class="en">Edit</span>।</p>
+
+<h3>Log hours (যেকোনো পেজ থেকে)</h3>
+<ol class="steps">
+  <li>উপরের বারে <span class="en">Log hours</span> চাপুন।</li>
+  <li><b>Day</b> (দিন), <b>Task or category</b> (টাস্ক), <b>Time</b> (30m থেকে 8h) বাছাই করুন। চাইলে <b>Work note</b>।</li>
+  <li><span class="en">Add 1h</span> (বা যত ঘণ্টা বেছেছেন) চাপুন।</li>
+</ol>
+
+<h3>Week</h3>
+<p>সপ্তাহের গ্রিড: প্রতিটা প্রজেক্ট এক লাইনে, প্রতিটা দিন এক কলামে। <span class="en">Add a line</span> দিয়ে নতুন প্রজেক্ট লাইন যোগ করুন, <span class="en">Copy last week</span> দিয়ে গত সপ্তাহের লাইনগুলো নিয়ে আসুন। নিচে <b>Day total</b> আর ডানে <b>Total</b>।</p>
+
+<h3>Month: মাস শেষে Confirm</h3>
+<ol class="steps">
+  <li><span class="en">Time → Month</span> খুলুন। <b>Your month</b> অংশে মোট ঘণ্টা, ছুটি, আর যেসব দিনে ঘণ্টা নেই (<span class="en">Days without hours</span>) দেখায়। <b>By project</b> অংশে প্রজেক্ট অনুযায়ী ভাগ।</li>
+  <li>সব ঠিক থাকলে <span class="en">Confirm month</span> চাপুন। এরপর মাসটা শুধু পড়া যায় (Month confirmed, read only)।</li>
+  <li>অনুমোদনের পথ: <b>আপনি Confirm → Approver অনুমোদন → Admin অনুমোদন</b>। Admin অনুমোদন দেওয়ার আগে ভুল ধরা পড়লে <span class="en">Withdraw</span> চেপে ফিরিয়ে নিতে পারেন।</li>
+</ol>
+
+<h3>Team time (ম্যানেজার)</h3>
+<p>টিমের প্রত্যেকের মাসের ঘণ্টা, স্ট্যাটাস (To confirm, Waiting for an admin, Approved) আর কত দিন বাকি। <span class="en">Split by project</span> চার্টে প্রজেক্ট অনুযায়ী ভাগ, আর পরের ৬ সপ্তাহে কতগুলো টাস্কের deadline পড়েছে। এখান থেকেই টিমের মাস <span class="en">Confirm</span> করা হয়।</p>
+</section>
+
+<section>
+<h2>৭. Leave and expenses: ছুটি আর খরচ</h2>
+<p>ট্যাব: <span class="en">My summary</span>, <span class="en">Leave</span>, <span class="en">Expenses</span>, <span class="en">Finance</span> (শুধু Admin), <span class="en">Setup</span>।</p>
+
+<h3>My summary</h3>
+<p>বছরে মোট কত দিন ছুটি পান (Allowance), কত নিয়েছেন (Taken), কত পরিকল্পিত (Planned), কত বাকি (Left)। নিচে পরের পাবলিক হলিডে।</p>
+
+<h3>ছুটির আবেদন</h3>
+<ol class="steps">
+  <li><span class="en">Request leave</span> চাপুন (পাতার উপরে, অথবা <span class="en">+ New → Leave request</span>)।</li>
+  <li><b>Type</b> বাছাই করুন: Holiday, Sick day, Special leave বা Unpaid leave।</li>
+  <li><b>First day</b> আর <b>Last day</b> দিন। <b>Reason</b> ঐচ্ছিক, শুধু আপনার approver দেখেন।</li>
+  <li>ওই সময়ে কোনো টাস্কের deadline পড়লে হলুদ সতর্কবার্তা আসে।</li>
+  <li><span class="en">Send request</span> চাপুন। <b>Leave</b> ট্যাবের <b>Your requests</b>-এ "Waiting" দেখাবে, অনুমোদন হলে "Approved"।</li>
+</ol>
+<p>অনুমোদিত ছুটি Time-এ নিজে থেকেই বসে যায়, আলাদা করে ঘণ্টা লিখতে হয় না। <b>Leave</b> ট্যাবে বছরের ক্যালেন্ডারে ধূসর মানে নেওয়া বা অনুমোদিত, হলুদ মানে অপেক্ষায়।</p>
+
+<h3>ছুটি অনুমোদন (ম্যানেজার)</h3>
+<p><b>Leave</b> ট্যাবের <b>Waiting for you</b> অংশে অন্যদের আবেদন আসে। <span class="en">Approve</span> বা <span class="en">Decline</span> চাপুন। নিজের আবেদন নিজে অনুমোদন দেওয়া যায় না।</p>
+
+<h3>খরচ যোগ করা</h3>
+<ol class="steps">
+  <li><span class="en">Add expense</span> চাপুন (অথবা <span class="en">+ New → Expense</span>)।</li>
+  <li><b>Amount</b> (পরিমাণ), <b>Currency</b> (EUR, BDT ইত্যাদি), <b>Description</b>, <b>Category</b>, <b>Project</b> দিন।</li>
+  <li><b>রসিদ যোগ করা বাধ্যতামূলক</b>, রসিদ না দিলে সেভ বোতাম চালু হয় না।</li>
+  <li><span class="en">Add to draft</span> চাপুন। খরচটা মাসের ড্রাফটে জমা থাকে, <b>Expenses</b> ট্যাব থেকে একসাথে জমা দেওয়া যায়।</li>
+</ol>
+
+<h3>Finance (Admin) আর Setup</h3>
+<p><b>Finance:</b> সবার খরচ আর পেমেন্টের হিসাব। <b>Setup:</b> ছুটির নিয়ম আর কে অনুমোদন দেবেন।</p>
+</section>
+
+<section>
+<h2>৮. Inbox, Approvals আর Calendar</h2>
+<h3>Inbox</h3>
+<p>সব নোটিফিকেশন এখানে আসে: কমেন্ট, মেনশন, Assign, রিভিউ, অনুমোদনের অনুরোধ।</p>
+<ul>
+  <li>কোনো আইটেম পড়া শেষ হলে <span class="en">Mark done</span> বা <span class="en">Archive</span>।</li>
+  <li>অনুমোদনের আইটেম জমে থাকলে <span class="en">Review one by one</span> চাপুন।</li>
+  <li>সব শেষ হলে "All caught up." দেখায়।</li>
+</ul>
+
+<h3>Approvals</h3>
+<p>অনুমোদনগুলো <b>একটা একটা করে</b> আসে: ছুটি, খরচ, মাসের ঘণ্টা। প্রতিটায় তিনটা বোতাম:</p>
+<ul>
+  <li><span class="en">Approve</span>: অনুমোদন দিন, পরেরটা চলে আসবে।</li>
+  <li><span class="en">Send back</span>: ফেরত পাঠান, যাতে ঠিক করে আবার জমা দেওয়া হয়।</li>
+  <li><span class="en">Skip</span>: পরে দেখবেন।</li>
+</ul>
+<p>ঘণ্টার অনুমোদনে প্রজেক্ট অনুযায়ী ভাগ (Hours per project) দেখায়। আপনি approver বা backup হলেই অনুমোদন দিতে পারেন, নিজেরটা কখনো নয়।</p>
+
+<h3>Calendar</h3>
+<ul>
+  <li><span class="en">Month</span> / <span class="en">Week</span> বদলান। তীর দিয়ে আগে বা পরে যান, <span class="en">Today</span> চাপলে আজকে ফেরেন।</li>
+  <li>দেখা যায় মিটিং, টাস্কের deadline, ছুটি আর পাবলিক হলিডে। <b>Layers</b> থেকে কোনগুলো দেখাবে বাছাই করুন।</li>
+  <li><span class="en">New meeting</span> দিয়ে মিটিং যোগ করুন, <span class="en">Plan leave</span> দিয়ে ছুটির আবেদন।</li>
+  <li>কোনো দিনে ক্লিক করলে সেদিনের সব কিছু ডানে দেখায়।</li>
+</ul>
+</section>
+
+<section>
+<h2>৯. Projects, Files আর Dashboard</h2>
+<h3>All projects</h3>
+<p>সব প্রজেক্টের তালিকা: অগ্রগতি, খোলা টাস্ক, দেরি হওয়া টাস্ক, লগ করা ঘণ্টা। প্রজেক্টে ক্লিক করলে প্রজেক্টের পাতা খোলে:</p>
+<ul>
+  <li><b>About / Brief:</b> প্রজেক্ট কী নিয়ে, Owner, Project manager, শুরু ও শেষের তারিখ।</li>
+  <li><b>Tasks</b> আর <b>Task health</b>: প্রজেক্টের টাস্ক আর কতগুলো সময়মতো চলছে।</li>
+  <li><b>Work packages</b>, <b>Deliverables</b>, <b>Gates</b>: বড় প্রজেক্টের ভাগ আর জমা দেওয়ার জিনিস (EU প্রজেক্টে বেশি লাগে)।</li>
+  <li><b>Hours per week</b>, <b>Plan against actual</b>: পরিকল্পনার তুলনায় আসলে কত সময় লাগছে, চার্টে।</li>
+  <li><b>Risks</b> (শুধু ম্যানেজার), <b>Files of this project</b>, <b>Coming up</b>।</li>
+</ul>
+
+<h3>নতুন প্রজেক্ট (শুধু ম্যানেজার)</h3>
+<ol class="steps">
+  <li>মেনু থেকে <span class="en">New project</span> (বা <span class="en">+ New → New project</span>)।</li>
+  <li><b>What kind of project?</b> Internal or client, অথবা EU funded।</li>
+  <li><b>How do you want to start?</b> Start blank, Use a template, Import the proposal PDF, বা Import a RACI Excel।</li>
+  <li><b>The basics:</b> Project name, Project owner, রং, তারিখ।</li>
+  <li><b>Who works on it?</b> টিমের মানুষ বাছাই করুন।</li>
+  <li><b>Check and create:</b> সব মিলিয়ে <span class="en">Create project</span>। প্রজেক্ট Draft হিসেবে শুরু হয়, পরে সব বদলানো যায়।</li>
+</ol>
+
+<h3>Files</h3>
+<p>সব প্রজেক্টের ফাইল এক জায়গায়, প্রজেক্ট ফোল্ডার অনুযায়ী সাজানো। নাম, প্রজেক্ট, ভার্সন, সাইজ আর শেষ আপডেটের তারিখ দেখায়। <span class="en">Upload</span> দিয়ে ফাইল যোগ করুন (ডেমোতে শুধু একটা বার্তা দেখায়, আসল সংস্করণে ফাইল SharePoint-এ যাবে)।</p>
+
+<h3>Dashboard (শুধু ম্যানেজার)</h3>
+<p>এক নজরে পুরো টিমের অবস্থা, সব চার্টে:</p>
+<ul>
+  <li>Active projects, Waiting for review, Overdue, Blocked।</li>
+  <li><b>Team load:</b> কার হাতে কত কাজ।</li>
+  <li><b>Bangladesh team workload:</b> বাংলাদেশের প্রত্যেকের Working, Waiting for review আর Blocked কাজ। কাকে নতুন কাজ দেওয়া যায় সেটা এখান থেকে বোঝা যায়।</li>
+  <li>প্রজেক্ট আর মাস অনুযায়ী ঘণ্টার চার্ট।</li>
+</ul>
+</section>
+
+<section>
+<h2>১০. People, Activity, Settings, Support</h2>
+<table>
+  <tr><th>পেজ</th><th>যা পাবেন</th></tr>
+  <tr><td><span class="en">People and roles</span></td><td>সবার নাম, রোল, অফিস (NL/BD), প্রজেক্ট আর এই মাসের ঘণ্টা। Admin এখান থেকে রোল বদলান (<span class="en">Change</span> → কারণ লিখে <span class="en">Save change</span>)। <b>Access and audit</b>-এ কে কখন কী অনুমতি পেয়েছে তার ইতিহাস থাকে (শুধু Admin, ২ বছর রাখা হয়)।</td></tr>
+  <tr><td><span class="en">Activity</span></td><td>কে কখন কী বদলেছেন, সময় অনুযায়ী তালিকা।</td></tr>
+  <tr><td><span class="en">Settings</span></td><td><b>Notifications:</b> কোন ঘটনার খবর Email-এ আর কোনটা অ্যাপে আসবে। <b>Look:</b> Light, Dark বা Match system। <b>Connections:</b> ক্যালেন্ডার ও ফাইল যুক্ত করা (ব্যাকএন্ড লাগবে, এখন ডেমো)। <span class="en">Replay the tour</span>, <span class="en">Reset demo data</span>।</td></tr>
+  <tr><td><span class="en">Support</span></td><td>সাহায্য আর যোগাযোগ: Info@SmartAvatar.nl</td></tr>
+</table>
+</section>
+
+<section>
+<h2>১১. রোল অনুযায়ী প্রতিদিনের রুটিন</h2>
+<h3>বাংলাদেশের Employee</h3>
+<ol class="steps">
+  <li><b>সকালে:</b> Today খুলুন → <b>Needs you</b>-এ Changes requested আছে কিনা দেখুন, থাকলে সেটা আগে ঠিক করুন।</li>
+  <li><span class="en">Start this task</span> → টাস্কের Done means আর Checklist পড়ুন → কাজ।</li>
+  <li><b>প্রশ্ন বা আটকে গেলে:</b> <span class="en">I'm blocked</span> বা কমেন্ট। WhatsApp-এর বদলে এখানে লিখুন, যাতে সব এক জায়গায় থাকে।</li>
+  <li><b>কাজ শেষে:</b> Checklist টিক → In review-এ পাঠান।</li>
+  <li><b>দিনের শেষে:</b> Time → Day-এ ঘণ্টা লিখুন → End of day handover পাঠান।</li>
+  <li><b>মাসের শেষে:</b> Time → Month → <span class="en">Confirm month</span>।</li>
+</ol>
+
+<h3>নেদারল্যান্ডসের Project manager</h3>
+<ol class="steps">
+  <li><b>সকালে:</b> Today → <b>Handover from the team</b> পড়ুন (বাংলাদেশ টিম আগের দিন কী করেছে)।</li>
+  <li><b>Needs you:</b> Waiting for your review → Approve অথবা Request changes। Blocked থাকলে প্রশ্নের উত্তর দিন।</li>
+  <li><b>নতুন কাজ:</b> Dashboard-এ Bangladesh team workload দেখে যার কাজ কম তাকে <span class="en">+ New → New task</span>। R, A, Done means আর deadline অবশ্যই দিন।</li>
+  <li><b>অনুমোদন:</b> Approvals → ছুটি, খরচ, ঘণ্টা।</li>
+  <li><b>মাসের শেষে:</b> Time → Team time → টিমের মাস Confirm।</li>
+</ol>
+
+<h3>Admin</h3>
+<ol class="steps">
+  <li>People and roles → নতুন মানুষ যোগ, রোল বদল।</li>
+  <li>Approvals → মাসের ঘণ্টার শেষ অনুমোদন।</li>
+  <li>Leave → Finance → খরচ আর পেমেন্ট।</li>
+  <li>Dashboard → সব প্রজেক্টের অবস্থা।</li>
+</ol>
+</section>
+
+<section>
+<h2>১২. প্রশ্নোত্তর আর সমস্যা হলে</h2>
+<table>
+  <tr><th>প্রশ্ন বা সমস্যা</th><th>উত্তর</th></tr>
+  <tr><td>Dashboard বা New project মেনুতে দেখছি না।</td><td>এগুলো শুধু Admin, Project manager আর Project owner-দের জন্য। লগইনের সময় ঠিক রোল বেছেছেন কিনা দেখুন।</td></tr>
+  <tr><td>টাস্ক Done করতে পারছি না।</td><td>শুধু Accountable (A) ব্যক্তি বা ম্যানেজার Done করতে পারেন। আপনি R হলে In review-এ পাঠান।</td></tr>
+  <tr><td>কার্ড টেনে নেওয়া যাচ্ছে না।</td><td><span class="en">Tasks → By status</span> ভিউতে আছেন কিনা দেখুন। কার্ডের উপর মাউস চেপে ধরে টানুন।</td></tr>
+  <tr><td>ঘণ্টা বদলাতে পারছি না।</td><td>মাস Confirm হয়ে গেলে সেটা শুধু পড়া যায়। Admin অনুমোদন দেওয়ার আগে হলে Month-এ <span class="en">Withdraw</span> চাপুন।</td></tr>
+  <tr><td>খরচ সেভ হচ্ছে না।</td><td>রসিদ যোগ করা বাধ্যতামূলক।</td></tr>
+  <tr><td>ভুল করে কিছু বদলে ফেলেছি।</td><td>নিচের কালো বার্তায় <span class="en">Undo</span> চাপুন।</td></tr>
+  <tr><td>ডেমো ডেটা এলোমেলো হয়ে গেছে।</td><td><span class="en">Settings → Reset demo data</span>।</td></tr>
+  <tr><td>অন্য রোলে দেখতে চাই।</td><td>বাম নিচে প্রোফাইল থেকে Sign out করে লগইনে অন্য রোল বাছাই করুন।</td></tr>
+  <tr><td>কোনো পেজে সময় একটু আলাদা দেখাচ্ছে।</td><td>NL আর BD-এর পার্থক্য শীতে ৫ ঘণ্টা, গ্রীষ্মে ৪ ঘণ্টা। অ্যাপ নিজেই হিসাব করে।</td></tr>
+</table>
+<div class="box"><b>সাহায্য দরকার?</b> Support পেজ দেখুন, অথবা লিখুন Info@SmartAvatar.nl-এ।</div>
+</section>
+
+</body>
+</html>

@@ -22,7 +22,7 @@ import {
     Stars02,
     Umbrella03,
     Users01,
-} from "@untitledui/icons";
+} from "@/icons";
 import { NavLink, Navigate, Outlet, useLocation, useNavigate } from "react-router";
 import { Dialog, Modal, ModalOverlay } from "@/components/application/modals/modal";
 import { Badge } from "@/components/base/badges/badges";
@@ -69,7 +69,7 @@ const Group = ({ label, children }: { label: string; children: ReactNode }) => (
 const SHORTCUTS: [string, string][] = [["H", "Today"], ["W", "Tasks"], ["D", "Dashboard (leads)"], ["B or I", "Inbox"], ["T", "Time"], ["C", "Calendar"], ["N", "Assign a new task"], ["L", "Log hours"], ["Ctrl K", "Search"], ["?", "This list"]];
 
 export const AppShell = () => {
-    const { inbox, isManager, me, role, toast, reset, setupDone, isAdmin, memberOnboarded, signedIn, signOut, tasks, todayKey, allProjects, canUndo, undo } = useStore();
+    const { inbox, isManager, me, role, setRole, toast, reset, setupDone, isAdmin, memberOnboarded, signedIn, signOut, tasks, todayKey, allProjects, canUndo, undo } = useStore();
     const nav = useNavigate();
     const loc = useLocation();
     const [search, setSearch] = useState(false);
@@ -110,6 +110,7 @@ export const AppShell = () => {
         ["Leave request", () => nav("/leave?tab=leave&request=1")],
         ["Expense", () => nav("/leave?tab=expenses&new=1")],
         ...(isManager ? ([["New project", () => nav("/projects/new")]] as [string, () => void][]) : []),
+        ...(isAdmin ? ([["Add person", () => nav("/people?add=1")]] as [string, () => void][]) : []),
     ];
 
     return (
@@ -153,7 +154,12 @@ export const AppShell = () => {
                         <PersonAvatar person={me} size="md" />
                         <div className="min-w-0 flex-1">
                             <p className="truncate text-sm font-semibold text-primary">{me.name}</p>
-                            <p className="truncate text-xs text-tertiary">{ROLE_LABEL[role]} (prototype)</p>
+                            <label className="mt-0.5 flex items-center gap-1 text-xs text-tertiary" title="Prototype only: see the app as another role">
+                                View as
+                                <select aria-label="View the app as" value={role} onChange={(e) => { setRole(e.target.value as typeof role); nav("/"); }} className="min-w-0 flex-1 cursor-pointer rounded bg-transparent font-semibold text-brand-secondary outline-none">
+                                    {(["admin", "owner", "pm", "member"] as const).map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
+                                </select>
+                            </label>
                         </div>
                         <button type="button" onClick={() => { signOut(); nav("/login"); }} className="rounded-md px-2 py-1 text-xs font-semibold text-tertiary hover:bg-primary_hover">Sign out</button>
                     </div>
@@ -180,7 +186,7 @@ export const AppShell = () => {
                                     {newItems.map(([l, fn]) => (
                                         <button key={l} type="button" className="flex w-full items-center rounded-md px-3 py-2 text-left text-sm font-medium text-secondary hover:bg-primary_hover" onClick={() => { fn(); setNewOpen(false); }}>
                                             {l}
-                                            {l === "New project" && <Shield01 className="ml-auto size-4 text-fg-brand-secondary" />}
+                                            {(l === "New project" || l === "Add person") && <Shield01 className="ml-auto size-4 text-fg-brand-secondary" />}
                                         </button>
                                     ))}
                                 </div>

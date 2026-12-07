@@ -1,6 +1,6 @@
 // Leave and expenses (PRD section 19): My summary, Leave, Expenses and Finance (admins).
-import { useState } from "react";
-import { Plus, Receipt, Shield01, Umbrella03 } from "@untitledui/icons";
+import { useEffect, useState } from "react";
+import { Plus, Receipt, Shield01, Umbrella03 } from "@/icons";
 import { useSearchParams } from "react-router";
 import { Dialog, Modal, ModalOverlay } from "@/components/application/modals/modal";
 import { Badge } from "@/components/base/badges/badges";
@@ -14,6 +14,7 @@ import { DonutChart } from "@/components/app/charts";
 import { Table } from "@/components/application/table/table";
 import { useStore } from "@/store/app-store";
 import { cx } from "@/utils/cx";
+import { VoiceField } from "@/components/app/voice";
 
 type Tab = "summary" | "leave" | "expenses" | "finance" | "setup";
 const eur = (n: number) => `€${n.toFixed(2)}`;
@@ -24,6 +25,8 @@ export const LeavePage = () => {
     const tab = (params.get("tab") as Tab) || "summary";
     const [req, setReq] = useState(params.get("request") === "1");
     const [exp, setExp] = useState(params.get("new") === "1");
+    // The + New menu can link here while this page is already open, so react to the URL, not just first load.
+    useEffect(() => { if (params.get("request") === "1") setReq(true); if (params.get("new") === "1") setExp(true); }, [params]);
     const myLeave = leaves.filter((l) => l.personId === CURRENT_USER_ID);
     const myExp = expenses.filter((x) => x.personId === CURRENT_USER_ID);
     const drafts = myExp.filter((x) => x.status === "Draft");
@@ -204,7 +207,7 @@ const LeaveModal = ({ isOpen, onClose, from: initFrom }: { isOpen: boolean; onCl
                             <label className="flex flex-col gap-1.5"><span className="text-sm font-medium text-secondary">First day</span><input type="date" value={from} onChange={(e) => { setFrom(e.target.value); if (e.target.value > to) setTo(e.target.value); }} className="rounded-lg px-3 py-2 text-sm shadow-xs ring-1 ring-primary ring-inset" /></label>
                             <label className="flex flex-col gap-1.5"><span className="text-sm font-medium text-secondary">Last day</span><input type="date" min={from} value={to} onChange={(e) => setTo(e.target.value)} className="rounded-lg px-3 py-2 text-sm shadow-xs ring-1 ring-primary ring-inset" /></label>
                         </div>
-                        <Input label="Reason" value={reason} onChange={setReason} placeholder="Only your approver sees this" />
+                        <VoiceField labeled><Input label="Reason" value={reason} onChange={setReason} placeholder="Only your approver sees this" /></VoiceField>
                         {type === "Sick day" ? <p className="rounded-lg bg-secondary p-3 text-sm text-tertiary">Sick days need no approval and fill your Time at once.</p> : <p className="text-sm text-tertiary">Goes to {personById(me.approverId)?.name}, then the backup.</p>}
                         {clash.length > 0 && <p className="rounded-lg bg-warning-primary p-3 text-sm text-warning-primary">Heads up: {clash.map((t) => t.title).join(", ")} is due in this period. Nothing is blocked.</p>}
                     </div>
@@ -238,7 +241,7 @@ const ExpenseModal = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => voi
                             <Select label="Currency" selectedKey={currency} onSelectionChange={(k) => setCurrency(k as "EUR")} items={["EUR", "BDT", "DKK"].map((c) => ({ id: c, label: c }))}>{(i) => <Select.Item id={i.id} label={i.label} />}</Select>
                         </div>
                         {currency !== "EUR" && amount && <p className="text-sm text-tertiary">≈ €{(Number(amount) * rate).toFixed(2)} at the ECB rate of the receipt date</p>}
-                        <Input label="Description" value={desc} onChange={setDesc} />
+                        <VoiceField labeled><Input label="Description" value={desc} onChange={setDesc} /></VoiceField>
                         <div className="grid grid-cols-2 gap-3">
                             <Select label="Category" selectedKey={category} onSelectionChange={(k) => setCategory(String(k))} items={EXPENSE_CATEGORIES.map((c) => ({ id: c, label: c }))}>{(i) => <Select.Item id={i.id} label={i.label} />}</Select>
                             <Select label="Project" selectedKey={projectId} onSelectionChange={(k) => setProjectId(String(k))} items={PROJECTS.map((p) => ({ id: p.id, label: p.name }))}>{(i) => <Select.Item id={i.id} label={i.label} />}</Select>

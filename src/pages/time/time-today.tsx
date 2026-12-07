@@ -1,13 +1,13 @@
 // Time, Day view: the easy way to log hours (SRS 6.5 rules, no timer).
 // 1. pick the day (Mon to Fri strip shows each day's total)
-// 2. your tasks are already listed; tap +30m, +1h, +2h or +4h next to the one you worked on
+// 2. your tasks are already listed; press + (30 minutes) or +1h next to the one you worked on
 // 3. meetings from your calendar: tap Add
 // That is all. Hours are in 30-minute steps; a note is optional.
 import { useState } from "react";
-import { Calendar, Check, ChevronLeft, ChevronRight, MessageSquare01, Minus, Plus } from "@untitledui/icons";
+import { Calendar, ChevronLeft, ChevronRight, MessageSquare01, Minus, Plus } from "@/icons";
 import { Badge } from "@/components/base/badges/badges";
 import { Button } from "@/components/base/buttons/button";
-import { ProgressBar } from "@/components/base/progress-indicators/progress-indicators";
+import { ProgressBarCircle } from "@/components/base/progress-indicators/progress-circles";
 import { Select } from "@/components/base/select/select";
 import { FeaturedIcon } from "@/components/foundations/featured-icon/featured-icon";
 import { Card } from "@/components/app/ui";
@@ -16,8 +16,7 @@ import { CURRENT_USER_ID, INTERNAL_CATEGORIES, INTERNAL_ID, MEETINGS, projectByI
 import { useStore } from "@/store/app-store";
 import { cx } from "@/utils/cx";
 import { expectedMinutes, holidayOn, leaveOn } from "./time-utils";
-
-const QUICK = [30, 60, 120, 240];
+import { VoiceField } from "@/components/app/voice";
 
 export const TimeToday = () => {
     const s = useStore();
@@ -73,124 +72,130 @@ export const TimeToday = () => {
     const filled = rows.filter((r) => rowMin(r) > 0);
     const empty = rows.filter((r) => rowMin(r) === 0);
 
+    const Row = ({ r }: { r: Row }) => {
+        const m = rowMin(r);
+        const note = rowEntries(r).find((e) => e.note)?.note;
+        return (
+            <li className={cx("px-5 py-3", m > 0 && "bg-brand-primary_alt")}>
+                <div className="flex items-center gap-3">
+                    <span className="h-9 w-1 shrink-0 rounded-full" style={{ background: r.color }} />
+                    <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold text-primary">{r.title}</p>
+                        <p className="truncate text-sm text-tertiary">{note ? `“${note}”` : r.sub}</p>
+                    </div>
+                    {m > 0 && (
+                        <button type="button" aria-label="Add a note" title={note ? "Edit note" : "Add a note (optional)"} onClick={() => setNoteFor(noteFor === r.key ? null : r.key)} className={cx("rounded-md p-2 hover:bg-primary_hover", note ? "text-fg-brand-primary" : "text-fg-quaternary")}>
+                            <MessageSquare01 className="size-4" />
+                        </button>
+                    )}
+                    {/* One control per row: minus, hours, plus (30-minute steps) */}
+                    <div className={cx("flex shrink-0 items-center rounded-lg ring-1 ring-inset", m ? "bg-primary ring-brand" : "bg-primary ring-primary")}>
+                        <button type="button" aria-label="30 minutes less" disabled={!m || locked} onClick={() => change(r, -30)} className="p-2 text-fg-quaternary hover:text-fg-secondary disabled:opacity-30"><Minus className="size-4" /></button>
+                        <span className={cx("w-16 text-center text-sm font-semibold tabular-nums", m ? "text-brand-secondary" : "text-quaternary")}>{m ? fmtMin(m) : "0h"}</span>
+                        <button type="button" aria-label="30 minutes more" disabled={locked} onClick={() => change(r, 30)} className="p-2 text-fg-brand-secondary hover:text-fg-brand-primary disabled:opacity-30"><Plus className="size-4" /></button>
+                    </div>
+                    <Button size="sm" color="secondary" isDisabled={locked} onClick={() => change(r, 60)} className="hidden shrink-0 sm:inline-flex">+1h</Button>
+                </div>
+                {noteFor === r.key && (
+                    <VoiceField><input autoFocus defaultValue={note ?? ""} maxLength={140} placeholder="What did you do? (optional, 140 characters)" onBlur={(e) => { setNote(r, e.target.value); setNoteFor(null); }} onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()} className="mt-3 w-full rounded-lg bg-primary px-3 py-2 text-sm text-primary shadow-xs ring-1 ring-primary outline-none ring-inset focus:ring-2 focus:ring-brand" /></VoiceField>
+                )}
+            </li>
+        );
+    };
+
     return (
-        <div className="mx-auto flex max-w-3xl flex-col gap-6">
-            {/* 1. Day picker */}
-            <div className="flex items-center gap-2">
-                <Button size="sm" color="secondary" iconLeading={ChevronLeft} aria-label="Previous week" onClick={() => setDay(toKey(addDays(monday, -7)))} />
-                <div className="grid flex-1 grid-cols-5 gap-2">
+        <div className="flex flex-col gap-6">
+            {/* 1. Pick the day: the week as five tabs, each with its total */}
+            <div className="flex items-center gap-2 rounded-xl bg-primary p-2 shadow-xs ring-1 ring-secondary ring-inset">
+                <Button size="sm" color="tertiary" iconLeading={ChevronLeft} aria-label="Previous week" onClick={() => setDay(toKey(addDays(monday, -7)))} />
+                <div className="grid flex-1 grid-cols-5 gap-1">
                     {week.map((w) => {
                         const k = toKey(w);
                         const m = entriesFor(k).reduce((a, e) => a + e.minutes, 0);
                         const off = leaveOn(leaves, CURRENT_USER_ID, k) || holidayOn(me, k);
+                        const sel = k === day;
                         return (
-                            <button key={k} type="button" onClick={() => setDay(k)} className={cx("flex flex-col items-center rounded-xl px-2 py-2.5 ring-1 ring-inset transition", k === day ? "bg-brand-solid text-white ring-transparent" : "bg-primary text-secondary ring-secondary hover:bg-primary_hover")}>
-                                <span className="text-xs font-semibold">{k === todayKey ? "Today" : dayName(w)}</span>
-                                <span className={cx("text-sm font-semibold", k === day ? "text-white" : "text-primary")}>{off ? "Off" : m ? fmtMin(m) : "–"}</span>
+                            <button key={k} type="button" onClick={() => setDay(k)} className={cx("flex flex-col items-center rounded-lg px-2 py-2 transition", sel ? "bg-brand-primary ring-2 ring-brand-solid ring-inset" : "hover:bg-primary_hover")}>
+                                <span className={cx("text-xs font-medium", sel ? "text-brand-secondary" : "text-tertiary")}>{k === todayKey ? "Today" : `${dayName(w)} ${w.getDate()}`}</span>
+                                <span className={cx("text-md font-semibold tabular-nums", sel ? "text-brand-secondary" : off ? "text-quaternary" : m ? "text-primary" : "text-quaternary")}>{off ? "Off" : m ? fmtMin(m) : "–"}</span>
                             </button>
                         );
                     })}
                 </div>
-                <Button size="sm" color="secondary" iconLeading={ChevronRight} aria-label="Next week" onClick={() => setDay(toKey(addDays(monday, 7)))} />
+                <Button size="sm" color="tertiary" iconLeading={ChevronRight} aria-label="Next week" onClick={() => setDay(toKey(addDays(monday, 7)))} />
             </div>
 
-            {/* Day summary */}
-            <Card>
-                <div className="flex items-end gap-4">
-                    <div>
-                        <p className="text-sm text-tertiary">{dayName(d)} {fmtDate(d)}</p>
-                        <p className="text-display-sm font-semibold text-primary">{fmtMin(total)} <span className="text-lg font-medium text-tertiary">of {fmtMin(expected)}</span></p>
-                        {total < expected && <p className="text-sm font-medium text-secondary">{fmtMin(expected - total)} left to log</p>}
+            <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
+                {/* 2. What did you work on: one list, logged rows first */}
+                <section className="min-w-0 rounded-xl bg-primary shadow-xs ring-1 ring-secondary ring-inset">
+                    <div className="flex flex-wrap items-start gap-3 border-b border-secondary px-5 py-4">
+                        <div className="min-w-0 flex-1">
+                            <h2 className="text-lg font-semibold text-primary">What did you work on?</h2>
+                            <p className="text-sm text-tertiary">Press + to add 30 minutes, or +1h. Your tasks are already listed.</p>
+                        </div>
+                        <div className="w-64">
+                            <Select size="sm" aria-label="Something else" placeholder="+ Something else" items={INTERNAL_CATEGORIES.map((c) => ({ id: c, label: c, supportingText: "SmartAvatar internal" }))} selectedKey={null} onSelectionChange={(k) => k && setExtra((x) => [...x, String(k)])}>
+                                {(i) => <Select.Item id={i.id} label={i.label} supportingText={i.supportingText} />}
+                            </Select>
+                        </div>
                     </div>
-                    {total >= expected && <Badge size="md" color="success">Day complete</Badge>}
-                    {locked && <Badge size="md" color="gray">Month confirmed, read only</Badge>}
-                </div>
-                <div className="mt-4"><ProgressBar value={pct} /></div>
-                {(lv || hol) && <p className="mt-3 text-sm text-tertiary">{lv ? (lv.type === "Holiday" ? "You are on leave this day." : `${lv.type}.`) : `${hol!.name}.`} No hours expected.</p>}
-            </Card>
-
-            {/* 2. Tasks with one-tap hours */}
-            <section>
-                <div className="mb-3 flex items-baseline">
-                    <h2 className="text-lg font-semibold text-primary">What did you work on?</h2>
-                    <span className="ml-auto text-sm text-tertiary">Tap to add time</span>
-                </div>
-                <ul className="flex flex-col gap-2">
-                    {[...filled, ...empty].map((r) => {
-                        const m = rowMin(r);
-                        const note = rowEntries(r).find((e) => e.note)?.note;
-                        return (
-                            <li key={r.key} className={cx("rounded-xl bg-primary p-4 shadow-xs ring-1 ring-inset", m ? "ring-brand" : "ring-secondary")}>
-                                <div className="flex flex-wrap items-center gap-3">
-                                    <span className="h-9 w-1 shrink-0 rounded-full" style={{ background: r.color }} />
-                                    <div className="min-w-0 flex-1">
-                                        <p className="truncate font-semibold text-primary">{r.title}</p>
-                                        <p className="truncate text-xs text-tertiary">{r.sub}</p>
-                                    </div>
-                                    {m > 0 && (
-                                        <div className="flex items-center rounded-lg bg-brand-primary ring-1 ring-brand ring-inset">
-                                            <button type="button" aria-label="30 minutes less" onClick={() => change(r, -30)} className="p-2 text-fg-brand-secondary hover:text-fg-brand-primary"><Minus className="size-4" /></button>
-                                            <span className="min-w-14 text-center text-sm font-semibold text-brand-secondary tabular-nums">{fmtMin(m)}</span>
-                                            <button type="button" aria-label="30 minutes more" onClick={() => change(r, 30)} className="p-2 text-fg-brand-secondary hover:text-fg-brand-primary"><Plus className="size-4" /></button>
-                                        </div>
-                                    )}
-                                    <div className="flex gap-1.5">
-                                        {QUICK.map((q) => (
-                                            <button key={q} type="button" onClick={() => change(r, q)} disabled={locked} className="rounded-full px-3 py-1.5 text-sm font-semibold text-secondary ring-1 ring-primary ring-inset hover:bg-brand-primary hover:text-brand-secondary hover:ring-brand disabled:opacity-40">
-                                                +{fmtMin(q)}
-                                            </button>
-                                        ))}
-                                    </div>
-                                    {m > 0 && (
-                                        <button type="button" aria-label="Add a note" title="Add a note (optional)" onClick={() => setNoteFor(noteFor === r.key ? null : r.key)} className={cx("rounded-md p-1.5 hover:bg-secondary", note ? "text-fg-brand-primary" : "text-fg-quaternary")}>
-                                            <MessageSquare01 className="size-4" />
-                                        </button>
-                                    )}
-                                </div>
-                                {noteFor === r.key && (
-                                    <input autoFocus defaultValue={note ?? ""} maxLength={140} placeholder="What did you do? (optional, 140 characters)" onBlur={(e) => { setNote(r, e.target.value); setNoteFor(null); }} onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()} className="mt-3 w-full rounded-lg px-3 py-2 text-sm text-primary ring-1 ring-primary outline-none ring-inset focus:ring-2 focus:ring-brand" />
-                                )}
-                            </li>
-                        );
-                    })}
-                </ul>
-                <div className="mt-3 w-72">
-                    <Select size="sm" aria-label="Something else" placeholder="+ Something else (admin, training…)" items={INTERNAL_CATEGORIES.map((c) => ({ id: c, label: c, supportingText: "SmartAvatar internal" }))} selectedKey={null} onSelectionChange={(k) => k && setExtra((x) => [...x, String(k)])}>
-                        {(i) => <Select.Item id={i.id} label={i.label} supportingText={i.supportingText} />}
-                    </Select>
-                </div>
-            </section>
-
-            {/* 3. Meetings */}
-            {meetings.length > 0 && (
-                <section>
-                    <h2 className="mb-3 text-lg font-semibold text-primary">Meetings this day</h2>
-                    <ul className="flex flex-col gap-2">
-                        {meetings.map((m) => {
-                            const added = loggedMeetings.has(`meeting:${m.id}`);
-                            return (
-                                <li key={m.id} className="flex items-center gap-3 rounded-xl bg-primary p-4 shadow-xs ring-1 ring-secondary ring-inset">
-                                    <FeaturedIcon icon={Calendar} color="gray" theme="light" size="sm" />
-                                    <div className="min-w-0 flex-1">
-                                        <p className="truncate font-semibold text-primary">{m.title}</p>
-                                        <p className="text-xs text-tertiary">{m.start} · {fmtMin(m.minutes)} · {projectById(m.projectId)?.name}</p>
-                                    </div>
-                                    {added ? (
-                                        <Badge size="sm" color="success">Added</Badge>
-                                    ) : (
-                                        <Button size="sm" color="secondary" iconLeading={Check} isDisabled={locked} onClick={() => { addEntry({ date: day, projectId: m.projectId, category: m.projectId === INTERNAL_ID ? "Internal meetings" : undefined, minutes: m.minutes, start: m.start, note: `meeting:${m.id}`, source: "calendar" }); setToast(`${m.title} added`); }}>
-                                            Add {fmtMin(m.minutes)}
-                                        </Button>
-                                    )}
-                                </li>
-                            );
-                        })}
-                    </ul>
+                    {filled.length > 0 && (
+                        <>
+                            <p className="bg-secondary_subtle px-5 py-2 text-xs font-semibold text-tertiary">LOGGED · {fmtMin(filled.reduce((a, r) => a + rowMin(r), 0))}</p>
+                            <ul className="divide-y divide-secondary">{filled.map((r) => <Row key={r.key} r={r} />)}</ul>
+                        </>
+                    )}
+                    {empty.length > 0 && (
+                        <>
+                            <p className="border-t border-secondary bg-secondary_subtle px-5 py-2 text-xs font-semibold text-tertiary">NOT LOGGED YET · {empty.length}</p>
+                            <ul className="divide-y divide-secondary">{empty.map((r) => <Row key={r.key} r={r} />)}</ul>
+                        </>
+                    )}
                 </section>
-            )}
 
-            {/* 4. Handover for the other office */}
-            {day === todayKey && <HandoverCard key={day} day={day} />}
+                {/* 3. Side: the day at a glance, meetings, handover */}
+                <div className="flex min-w-0 flex-col gap-6">
+                    <Card>
+                        <p className="text-sm font-medium text-tertiary">{day === todayKey ? "Today" : dayName(d)}, {fmtDate(d)}</p>
+                        <div className="mt-3 flex items-center gap-4">
+                            <ProgressBarCircle size="xxs" value={pct} />
+                            <div className="min-w-0">
+                                <p className="whitespace-nowrap text-display-xs font-semibold text-primary tabular-nums">{fmtMin(total)}</p>
+                                <p className="text-sm text-tertiary">of {fmtMin(expected)} expected</p>
+                            </div>
+                        </div>
+                        <div className="mt-4 flex flex-wrap gap-2">
+                            {total >= expected ? <Badge size="md" color="success">Day complete</Badge> : <Badge size="md" color="warning">{fmtMin(expected - total)} left to log</Badge>}
+                            {locked && <Badge size="md" color="gray">Month confirmed, read only</Badge>}
+                        </div>
+                        {(lv || hol) && <p className="mt-3 text-sm text-tertiary">{lv ? (lv.type === "Holiday" ? "You are on leave this day." : `${lv.type}.`) : `${hol!.name}.`} No hours expected.</p>}
+                    </Card>
+
+                    <Card title={<span className="block"><span className="block text-md font-semibold text-primary">Meetings this day</span><span className="block text-sm font-normal text-tertiary">Add a meeting to your hours in one click.</span></span>}>
+                        {meetings.length === 0 ? <p className="rounded-lg bg-secondary px-4 py-5 text-center text-sm text-tertiary">No meetings this day.</p> : (
+                            <ul className="flex flex-col gap-3">
+                                {meetings.map((m) => {
+                                    const added = loggedMeetings.has(`meeting:${m.id}`);
+                                    return (
+                                        <li key={m.id} className="flex items-center gap-3">
+                                            <FeaturedIcon icon={Calendar} color="gray" theme="modern" size="sm" />
+                                            <div className="min-w-0 flex-1">
+                                                <p className="truncate text-sm font-semibold text-primary">{m.title}</p>
+                                                <p className="text-xs text-tertiary">{m.start} · {fmtMin(m.minutes)}</p>
+                                            </div>
+                                            {added ? <Badge size="sm" color="success">Added</Badge> : (
+                                                <Button size="sm" color="secondary" isDisabled={locked} onClick={() => { addEntry({ date: day, projectId: m.projectId, category: m.projectId === INTERNAL_ID ? "Internal meetings" : undefined, minutes: m.minutes, start: m.start, note: `meeting:${m.id}`, source: "calendar" }); setToast(`${m.title} added`); }}>Add</Button>
+                                            )}
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                        )}
+                    </Card>
+
+                    {day === todayKey && <HandoverCard key={day} day={day} />}
+                </div>
+            </div>
         </div>
     );
 };
@@ -221,11 +226,11 @@ const HandoverCard = ({ day }: { day: string }) => {
         <Card>
             <h2 className="text-lg font-semibold text-primary">End of day handover</h2>
             <p className="mt-1 text-sm text-tertiary">Two lines for the other office. They read it first thing tomorrow, so nobody needs to ask on WhatsApp.</p>
-            <div className="mt-4 grid grid-cols-2 gap-3">
+            <div className="mt-4 flex flex-col gap-3">
                 {HANDOVER_FIELDS.map((f) => (
                     <label key={f.id} className="flex flex-col gap-1">
                         <span className="text-sm font-medium text-secondary">{f.label}</span>
-                        <textarea rows={2} maxLength={280} value={v[f.id]} placeholder={f.ph} onChange={(e) => setV({ ...v, [f.id]: e.target.value })} className="w-full rounded-lg bg-primary px-3 py-2 text-sm text-primary shadow-xs ring-1 ring-primary outline-none ring-inset focus:ring-2 focus:ring-brand" />
+                        <VoiceField><textarea rows={2} maxLength={280} value={v[f.id]} placeholder={f.ph} onChange={(e) => setV({ ...v, [f.id]: e.target.value })} className="w-full rounded-lg bg-primary px-3 py-2 text-sm text-primary shadow-xs ring-1 ring-primary outline-none ring-inset focus:ring-2 focus:ring-brand" /></VoiceField>
                     </label>
                 ))}
             </div>
