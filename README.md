@@ -1,5 +1,7 @@
 # SmartAvatar Workspace (front end)
 
+**Code:** https://github.com/susmoydas/smartavatar-workspace · **Live:** https://smartavatar-workspace.vercel.app
+
 React 19 + Vite + Tailwind v4, built with **Untitled UI React** components. It follows the SmartAvatar Workspace PRD (v2, 9 November 2026). Data is mocked in the browser (`src/data/mock.ts`, saved in localStorage) until the backend exists.
 
 ```bash
