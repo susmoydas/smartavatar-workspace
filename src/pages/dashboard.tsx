@@ -2,7 +2,7 @@
 // Two layouts: All projects, and One project (pick it at the top). Panels sit on a 24-column grid.
 // Edit layout: drag a panel by its handle to move it, drag the corner to resize it, remove it,
 // or Add graph from the catalogue. Each person's layout is saved separately per layout.
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { BarChart10, CheckSquare, ClockStopwatch, DotsGrid, Flag05, Plus, RefreshCw01, XClose } from "@/icons";
 import { Link, Navigate, useNavigate } from "react-router";
 import { BarsChart, DonutChart, STATUS_COLORS, TrendChart } from "@/components/app/charts";
@@ -12,7 +12,7 @@ import { ProgressBar } from "@/components/base/progress-indicators/progress-indi
 import { Select } from "@/components/base/select/select";
 import { AdminMark, Empty, PageHeader, PersonLine, ProjectDot, StatCard, StatusBadge } from "@/components/app/ui";
 import { addDays, fmtDate, fmtMin, startOfWeek, toKey, weekNumber } from "@/data/dates";
-import { DELIVERABLES, INTERNAL_ID, PEOPLE, PROJECTS, STATUSES, personById, projectById } from "@/data/mock";
+import { CURRENT_USER_ID, DELIVERABLES, INTERNAL_ID, PEOPLE, PROJECTS, STATUSES, personById, projectById } from "@/data/mock";
 import { type DashPanel, useStore } from "@/store/app-store";
 import { cx } from "@/utils/cx";
 import { useApprovalQueue } from "./approvals";
@@ -118,7 +118,7 @@ const PANELS: Record<string, PanelDef> = {
         minW: 6,
         render: (c) =>
             c.queue.all.length === 0 ? (
-                <Empty>Nothing waits for you.</Empty>
+                <Empty>No project decisions are waiting. Open Inbox to review updates.</Empty>
             ) : (
                 <ul className="flex flex-col gap-1">
                     {c.queue.all.slice(0, 5).map((q) => (
@@ -155,7 +155,7 @@ const PANELS: Record<string, PanelDef> = {
                 return { p, n };
             }).filter((x) => x.n > 0);
             return missing.length === 0 ? (
-                <Empty>Everyone logged last week.</Empty>
+                <Empty>Everyone logged time last week.</Empty>
             ) : (
                 <div className="flex flex-col gap-3">
                     {missing.map(({ p, n }) => (
@@ -178,7 +178,7 @@ const PANELS: Record<string, PanelDef> = {
                         <div className="min-w-0"><p className="truncate text-sm font-semibold text-primary">{d.code} {d.title}</p><p className="text-xs text-tertiary">{projectById(d.projectId)?.name} · {d.stage}</p></div>
                     </div>
                 ))}
-                {c.deliverables.length === 0 && <Empty>Nothing due.</Empty>}
+                {c.deliverables.length === 0 && <Empty>No deliverables are due. Review project plans for upcoming dates.</Empty>}
             </div>
         ),
     },
@@ -271,13 +271,22 @@ const DEFAULT_ONE: DashPanel[] = ["numbers", "status", "hours", "coming", "contr
 
 export const DashboardPage = () => {
     const { isManager, todayKey, setToast, dashLayouts, setDashLayout } = useStore();
-    const [scope, setScope] = useState("all");
+    const [scope, setScope] = useState(() => {
+        const saved = localStorage.getItem(`smartavatar-dashboard-scope:${CURRENT_USER_ID}`);
+        if (saved === "all" || (saved && PROJECTS.some((p) => p.id === saved))) return saved;
+        return "all";
+    });
     const [editing, setEditing] = useState(false);
     const [catalog, setCatalog] = useState(false);
     const [dragId, setDragId] = useState<string | null>(null);
     const gridRef = useRef<HTMLDivElement>(null);
     const resize = useRef<{ id: string; x: number; w: number; col: number } | null>(null);
     const ctx = useCtx(scope);
+
+    useEffect(() => {
+        localStorage.setItem(`smartavatar-dashboard-scope:${CURRENT_USER_ID}`, scope);
+    }, [scope]);
+
     if (!isManager) return <Navigate to="/" replace />;
 
     const key = scope === "all" ? "all" : `project:${scope}`;
@@ -322,13 +331,13 @@ export const DashboardPage = () => {
                         </div>
                         {editing ? (
                             <>
-                                <Button color="secondary" iconLeading={Plus} onClick={() => setCatalog(true)}>Add graph</Button>
-                                <Button color="secondary" iconLeading={RefreshCw01} onClick={() => { save(scope === "all" ? DEFAULT : DEFAULT_ONE); setToast("Layout reset"); }}>Reset</Button>
-                                <Button onClick={() => { setEditing(false); setToast("Layout saved for you"); }}>Done</Button>
+                                <Button color="secondary" iconLeading={Plus} onClick={() => setCatalog(true)}>Add panel</Button>
+                                <Button color="secondary" iconLeading={RefreshCw01} onClick={() => { save(scope === "all" ? DEFAULT : DEFAULT_ONE); setToast("Dashboard layout reset."); }}>Reset layout</Button>
+                                <Button onClick={() => { setEditing(false); setToast("Dashboard layout saved."); }}>Save layout</Button>
                             </>
                         ) : (
                             <>
-                                <Button color="secondary" onClick={() => setToast("Exported (CSV and Excel)")}>Export</Button>
+                                <Button color="secondary" onClick={() => setToast("Dashboard exported as CSV and Excel.")}>Export dashboard</Button>
                                 <Button color="secondary" onClick={() => setEditing(true)}>Edit layout</Button>
                             </>
                         )}
@@ -367,15 +376,15 @@ export const DashboardPage = () => {
                         </section>
                     );
                 })}
-                {layout.length === 0 && <div style={{ gridColumn: "span 24 / span 24" }}><Empty>No panels. Use Edit layout, then Add graph.</Empty></div>}
+                {layout.length === 0 && <div style={{ gridColumn: "span 24 / span 24" }}><Empty>No dashboard panels. Select Edit layout, then add a panel.</Empty></div>}
             </div>
 
             <ModalOverlay isOpen={catalog} onOpenChange={(o) => !o && setCatalog(false)} isDismissable>
                 <Modal className="max-w-2xl">
-                    <Dialog aria-label="Add graph">
+                    <Dialog aria-label="Add a dashboard panel">
                         <div className="p-6">
-                            <h2 className="text-lg font-semibold text-primary">Add graph</h2>
-                            <p className="mt-1 text-sm text-tertiary">Every panel you can add to this layout.</p>
+                            <h2 className="text-lg font-semibold text-primary">Add a dashboard panel</h2>
+                            <p className="mt-1 text-sm text-tertiary">Choose a panel to add to this layout.</p>
                             <div className="mt-5 grid gap-3 sm:grid-cols-2">
                                 {Object.entries(PANELS).filter(([, d]) => scope === "all" || !d.allOnly).map(([id, d]) => {
                                     const added = layout.some((p) => p.id === id);
@@ -388,15 +397,15 @@ export const DashboardPage = () => {
                                                 <p className="text-sm font-semibold text-primary">{d.title}</p>
                                                 <p className="text-xs text-tertiary">{d.sketch}</p>
                                             </div>
-                                            <Button size="sm" color={added ? "secondary" : "primary"} isDisabled={added} onClick={() => { save([...layout, { id, w: d.defaultW }]); setToast(`${d.title} added`); }}>
-                                                {added ? "Added" : "Add"}
+                                            <Button size="sm" color={added ? "secondary" : "primary"} isDisabled={added} onClick={() => { save([...layout, { id, w: d.defaultW }]); setToast(`${d.title} panel added.`); }}>
+                                                {added ? "Added" : "Add panel"}
                                             </Button>
                                         </div>
                                     );
                                 })}
                             </div>
                         </div>
-                        <div className="flex justify-end border-t border-secondary px-6 py-4"><Button color="secondary" onClick={() => setCatalog(false)}>Close</Button></div>
+                        <div className="flex justify-end border-t border-secondary px-6 py-4"><Button color="secondary" onClick={() => setCatalog(false)}>Close panel selector</Button></div>
                     </Dialog>
                 </Modal>
             </ModalOverlay>

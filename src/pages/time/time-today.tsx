@@ -12,7 +12,7 @@ import { Select } from "@/components/base/select/select";
 import { FeaturedIcon } from "@/components/foundations/featured-icon/featured-icon";
 import { Card } from "@/components/app/ui";
 import { addDays, dayName, fmtDate, fmtMin, fromKey, startOfWeek, toKey } from "@/data/dates";
-import { CURRENT_USER_ID, INTERNAL_CATEGORIES, INTERNAL_ID, MEETINGS, projectById } from "@/data/mock";
+import { CURRENT_USER_ID, INTERNAL_CATEGORIES, INTERNAL_ID, projectById } from "@/data/mock";
 import { useStore } from "@/store/app-store";
 import { cx } from "@/utils/cx";
 import { expectedMinutes, holidayOn, leaveOn } from "./time-utils";
@@ -20,7 +20,7 @@ import { VoiceField } from "@/components/app/voice";
 
 export const TimeToday = () => {
     const s = useStore();
-    const { tasks, entriesFor, addEntry, updateEntry, removeEntry, todayKey, me, leaves, monthRecord, isBlocked, setToast } = s;
+    const { tasks, meetings: allMeetings, entriesFor, addEntry, updateEntry, removeEntry, todayKey, me, leaves, monthRecord, isBlocked, setToast } = s;
     const [day, setDay] = useState(todayKey);
     const [noteFor, setNoteFor] = useState<string | null>(null);
     const [extra, setExtra] = useState<string[]>([]);
@@ -66,7 +66,7 @@ export const TimeToday = () => {
     };
     const setNote = (r: Row, note: string) => rowEntries(r).forEach((e) => updateEntry(e.id, { note: note || undefined }));
 
-    const meetings = MEETINGS.filter((m) => m.date === day && m.attendees.includes(CURRENT_USER_ID));
+    const meetings = allMeetings.filter((m) => m.date === day && m.attendees.includes(CURRENT_USER_ID));
     const loggedMeetings = new Set(entries.map((e) => e.note));
     const pct = Math.min(100, Math.round((total / expected) * 100));
     const filled = rows.filter((r) => rowMin(r) > 0);

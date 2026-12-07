@@ -1,8 +1,8 @@
 // Projects (PRD sections 12 to 15): portfolio list and a project page with tabs.
 // EU projects show work packages, deliverables and partners; internal projects use phases.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { File04, Plus, Shield01 } from "@/icons";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { Badge } from "@/components/base/badges/badges";
 import { Button } from "@/components/base/buttons/button";
 import { Input } from "@/components/base/input/input";
@@ -72,14 +72,18 @@ type MoreTab = "partners" | "kpis" | "history" | "risks" | "automations" | "deta
 
 export const ProjectDetailPage = () => {
     const { id } = useParams();
-    const { tasks, entries, todayKey, isManager, isAdmin, allProjects } = useStore();
+    const { tasks, entries, todayKey, isManager, isAdmin, allProjects, projectTeamsChannels, setProjectTeamsChannel, setToast } = useStore();
+    const [params, setParams] = useSearchParams();
+    const [teamLinkDraft, setTeamLinkDraft] = useState("");
     const p = allProjects.find((x) => x.id === id) ?? projectById(id);
-    const [tab, setTab] = useState<PTab>("overview");
-    const [more, setMore] = useState<MoreTab>("partners");
     const nav = useNavigate();
-    if (!p) return <Empty>Project not found.</Empty>;
+    useEffect(() => {
+        setTeamLinkDraft(projectTeamsChannels[id ?? ""] ?? "");
+    }, [id, projectTeamsChannels]);
+    if (!p) return <Empty>Project not found. Return to Projects and choose another project.</Empty>;
     const parent = p.parentId ? allProjects.find((x) => x.id === p.parentId) : undefined;
     const isMember = isAdmin || p.members.includes(CURRENT_USER_ID);
+    const teamsChannel = projectTeamsChannels[p.id];
     const pt = tasks.filter((t) => t.projectId === p.id);
     const late = pt.filter((t) => t.status !== "Done" && t.due < todayKey);
     const hours = entries.filter((e) => e.projectId === p.id).reduce((a, e) => a + e.minutes, 0);
@@ -102,6 +106,39 @@ export const ProjectDetailPage = () => {
         ...(isAdmin ? [{ id: "automations" as const, label: shield("Automations") }] : []),
         { id: "details", label: shield("Details") },
     ];
+    const tab = tabs.find((item) => item.id === params.get("tab"))?.id ?? "overview";
+    const more = moreTabs.find((item) => item.id === params.get("more"))?.id ?? "partners";
+    const setTab = (nextTab: PTab) => {
+        const nextParams = new URLSearchParams(params);
+        if (nextTab === "overview") nextParams.delete("tab");
+        else nextParams.set("tab", nextTab);
+        if (nextTab !== "more") nextParams.delete("more");
+        setParams(nextParams);
+    };
+    const setMore = (nextMore: MoreTab) => {
+        const nextParams = new URLSearchParams(params);
+        nextParams.set("more", nextMore);
+        setParams(nextParams);
+    };
+    const saveTeamsChannel = () => {
+        const value = teamLinkDraft.trim();
+        if (!value) {
+            setProjectTeamsChannel(p.id, "");
+            setToast("Teams channel removed.");
+            return;
+        }
+        try {
+            const url = new URL(value);
+            if (url.protocol !== "https:" || url.hostname !== "teams.microsoft.com") throw new Error("Use a Teams channel URL starting with https://teams.microsoft.com/.");
+            setProjectTeamsChannel(p.id, url.toString());
+            setTeamLinkDraft(url.toString());
+            setToast("Teams channel saved.");
+        } catch (error) {
+            const reason = error instanceof Error ? error.message : "Enter a valid Teams channel URL.";
+            setToast(reason);
+            setTeamLinkDraft(teamsChannel ?? "");
+        }
+    };
 
     return (
         <>
@@ -110,6 +147,7 @@ export const ProjectDetailPage = () => {
                 title={p.name}
                 badge={<Badge size="sm" color={p.type === "eu" ? "blue" : "gray"}>{p.type === "eu" ? p.funder : "Internal"}</Badge>}
                 subtitle={`Owner ${personById(p.ownerId)?.name} · PM ${personById(p.pmId)?.name} · ${p.size} · ${p.code} · ${fmtDate(p.start)} to ${fmtDate(p.end)}`}
+                actions={teamsChannel ? <a href={teamsChannel} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center rounded-lg bg-primary px-3.5 py-2 text-sm font-semibold text-secondary shadow-xs ring-1 ring-primary ring-inset hover:bg-primary_hover">Open in Teams</a> : undefined}
             />
             <div className="mb-6 overflow-x-auto"><Segmented value={tab} onChange={setTab} options={tabs} /></div>
 
@@ -195,7 +233,7 @@ export const ProjectDetailPage = () => {
                             {FILES.filter((f) => f.projectId === p.id).map((f) => (
                                 <div key={f.id} className="flex items-center gap-3 py-3"><File04 className="size-5 text-fg-quaternary" /><div><p className="text-sm font-semibold text-primary">{f.name}</p><p className="text-xs text-tertiary">{f.folder} · v{f.version} · {personById(f.by)?.name} · {fmtDate(f.at)}</p></div><span className="ml-auto text-xs text-tertiary">{f.size}</span></div>
                             ))}
-                            {FILES.filter((f) => f.projectId === p.id).length === 0 && <Empty>No files yet.</Empty>}
+                            {FILES.filter((f) => f.projectId === p.id).length === 0 && <Empty>No files in this project. Upload them to its SharePoint folder.</Empty>}
                         </div>
                     </Card>
                 </div>
@@ -301,6 +339,25 @@ export const ProjectDetailPage = () => {
                         <dt className="text-tertiary">Size</dt><dd className="text-primary">{p.size}</dd>
                         <dt className="text-tertiary">Code</dt><dd className="text-primary">{p.code}</dd>
                     </dl>
+                    <label className="mt-4 flex flex-col gap-1.5">
+                        <span className="text-sm font-medium text-secondary">Teams channel URL</span>
+                        <input
+                            type="url"
+                            aria-label="Teams channel URL"
+                            value={teamLinkDraft}
+                            disabled={!isManager}
+                            onChange={(event) => setTeamLinkDraft(event.target.value)}
+                            onBlur={() => isManager && teamLinkDraft !== (teamsChannel ?? "") && saveTeamsChannel()}
+                            onKeyDown={(event) => {
+                                if (event.key === "Enter") {
+                                    event.preventDefault();
+                                    event.currentTarget.blur();
+                                }
+                            }}
+                            placeholder={isManager ? "https://teams.microsoft.com/l/channel/…" : "Not set"}
+                            className="rounded-lg px-3 py-2 text-sm text-primary shadow-xs ring-1 ring-primary outline-none ring-inset focus:ring-2 focus:ring-brand disabled:bg-secondary disabled:opacity-70"
+                        />
+                    </label>
                     <p className="mt-4 text-xs text-tertiary">{isManager ? "You can change these as owner or PM." : "Read only."}</p>
                 </Card>
             )}
@@ -316,7 +373,7 @@ export const ProjectDetailPage = () => {
                                 </div>
                             );
                         })}
-                        {RISKS.filter((r) => r.projectId === p.id).length === 0 && <Empty>No risks recorded.</Empty>}
+                        {RISKS.filter((r) => r.projectId === p.id).length === 0 && <Empty>No risks recorded. Add one when an issue needs tracking.</Empty>}
                     </div>
                 </Card>
             )}
@@ -377,7 +434,7 @@ const PlanTab = ({ p }: { p: Project }) => {
                                     </Table.Cell>
                                     <Table.Cell><PersonLine id={w.lead} sub={`${w.personMonths} person-months`} /></Table.Cell>
                                     <Table.Cell className="whitespace-nowrap text-tertiary">{fmtDate(w.start)} to {fmtDate(w.end)}</Table.Cell>
-                                    <Table.Cell className="text-right">{isManager && <Button size="sm" color="secondary" onClick={() => { setFreezeFor(w.code); setBlocks(f?.blocks ?? []); setReason(""); setFrom(todayKey); }}>{f?.active ? "Unfreeze" : "Freeze"}</Button>}</Table.Cell>
+                                    <Table.Cell className="text-right">{isManager && <Button size="sm" color="secondary" onClick={() => { setFreezeFor(w.code); setBlocks(f?.blocks ?? []); setReason(""); setFrom(todayKey); }}>{f?.active ? "Unfreeze package" : "Freeze package"}</Button>}</Table.Cell>
                                 </Table.Row>
                             );
                         }}
@@ -400,7 +457,7 @@ const PlanTab = ({ p }: { p: Project }) => {
                     )}
                     <div className="mt-4"><Input label="Reason (required)" value={reason} onChange={setReason} /></div>
                     <div className="mt-4 flex gap-2">
-                        <Button color="secondary" onClick={() => setFreezeFor(null)}>Cancel</Button>
+                        <Button color="secondary" onClick={() => setFreezeFor(null)}>Cancel freeze</Button>
                         <Button
                             isDisabled={!reason}
                             onClick={() => {
@@ -410,7 +467,7 @@ const PlanTab = ({ p }: { p: Project }) => {
                                 setFreezeFor(null);
                             }}
                         >
-                            {current?.active ? "Unfreeze" : "Freeze"}
+                            {current?.active ? "Unfreeze package" : "Freeze package"}
                         </Button>
                     </div>
                     {current?.history.length ? (
@@ -450,11 +507,11 @@ const SubprojectsCard = ({ p }: { p: Project }) => {
                         </li>
                     );
                 })}
-                {subs.length === 0 && <li className="py-3 text-sm text-tertiary">No subprojects yet.</li>}
+                {subs.length === 0 && <li className="py-3 text-sm text-tertiary">No subprojects yet. Add one to divide this project into smaller parts.</li>}
             </ul>
             {isManager && !adding && (
                 <Button size="sm" color="link-color" className="mt-3" isDisabled={!allowed} onClick={() => setAdding(true)}>
-                    {allowed ? "+ Add subproject" : "Small projects have no subprojects. Change the size in More, Details."}
+                    {allowed ? "Add subproject" : "Small projects have no subprojects. Change the size in More, Details."}
                 </Button>
             )}
             {adding && (
@@ -465,7 +522,7 @@ const SubprojectsCard = ({ p }: { p: Project }) => {
                     </Select>
                     <label className="flex flex-col gap-1.5"><span className="text-sm font-medium text-secondary">Deadline</span><input type="date" value={due} min={p.start} max={p.end} onChange={(e) => setDue(e.target.value)} className="rounded-lg bg-primary px-3 py-2 text-sm shadow-xs ring-1 ring-primary ring-inset" /></label>
                     <div className="flex gap-2">
-                        <Button color="secondary" onClick={() => setAdding(false)}>Cancel</Button>
+                        <Button color="secondary" onClick={() => setAdding(false)}>Cancel creation</Button>
                         <Button
                             isDisabled={!name}
                             onClick={() => {
@@ -475,7 +532,7 @@ const SubprojectsCard = ({ p }: { p: Project }) => {
                                 setAdding(false);
                             }}
                         >
-                            Add
+                            Add subproject
                         </Button>
                     </div>
                 </div>

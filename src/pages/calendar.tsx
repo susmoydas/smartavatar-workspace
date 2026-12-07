@@ -7,15 +7,16 @@ import { useNavigate } from "react-router";
 import { Button } from "@/components/base/buttons/button";
 import { ButtonGroup, ButtonGroupItem } from "@/components/base/button-group/button-group";
 import { Card, PageHeader, PersonAvatar } from "@/components/app/ui";
+import { MeetingModal } from "@/components/app/meeting-modal";
 import { MONTHS, addDays, dayName, fmtBothZones, fmtDate, isWeekend, startOfWeek, toKey } from "@/data/dates";
-import { CURRENT_USER_ID, DELIVERABLES, HOLIDAYS, MEETINGS, personById, projectById } from "@/data/mock";
+import { CURRENT_USER_ID, DELIVERABLES, HOLIDAYS, personById, projectById } from "@/data/mock";
 import { useStore } from "@/store/app-store";
 import { cx } from "@/utils/cx";
 
 type Ev = { id: string; kind: "meeting" | "due" | "contract" | "leave" | "holiday"; label: string; color?: string; tint?: string; ink?: string; taskId?: string; personId?: string };
 
 export const CalendarPage = () => {
-    const { tasks, leaves, todayKey, now, me, setToast, updateTask, toastUndo, isManager, isBlocked } = useStore();
+    const { tasks, leaves, meetings, todayKey, now, me, setToast, updateTask, toastUndo, isManager, isBlocked } = useStore();
     const nav = useNavigate();
     const [cursor, setCursor] = useState(() => new Date(new Date(now).getFullYear(), new Date(now).getMonth(), 1));
     const [mode, setMode] = useState<"month" | "week">("month");
@@ -23,6 +24,7 @@ export const CalendarPage = () => {
     const [selected, setSelected] = useState(todayKey);
     const [dragId, setDragId] = useState<string | null>(null);
     const [over, setOver] = useState<string | null>(null);
+    const [meetingOpen, setMeetingOpen] = useState(false);
     const canEdit = (taskId: string) => {
         const t = tasks.find((x) => x.id === taskId)!;
         return isManager || t.accountable === CURRENT_USER_ID || t.responsible.includes(CURRENT_USER_ID);
@@ -32,10 +34,13 @@ export const CalendarPage = () => {
         const out: Ev[] = [];
         if (layers.holidays) HOLIDAYS.filter((h) => h.date === k && h.country === me.country).forEach((h) => out.push({ id: `h${h.name}`, kind: "holiday", label: h.name }));
         if (layers.deadlines) {
-            DELIVERABLES.filter((d) => d.due === k).forEach((d) => out.push({ id: `c${d.code}`, kind: "contract", label: `${d.code} ${d.title}` }));
-            tasks.filter((t) => t.due === k && t.status !== "Done" && (t.responsible.includes(CURRENT_USER_ID) || t.accountable === CURRENT_USER_ID)).forEach((t) => out.push({ id: `t${t.id}`, kind: "due", label: t.title, taskId: t.id, color: projectById(t.projectId)?.color }));
+            DELIVERABLES.filter((d) => d.due === k).forEach((d) => out.push({ id: `c${d.code}`, kind: "contract", label: `${d.code} ${d.title}`, color: "#7A5AF8", tint: "#F4F3FF", ink: "#5925DC" }));
+            tasks.filter((t) => t.due === k && t.status !== "Done" && (t.responsible.includes(CURRENT_USER_ID) || t.accountable === CURRENT_USER_ID)).forEach((t) => {
+                const project = projectById(t.projectId);
+                out.push({ id: `t${t.id}`, kind: "due", label: t.title, taskId: t.id, color: project?.color, tint: project?.tint, ink: project?.ink });
+            });
         }
-        if (layers.meetings) MEETINGS.filter((m) => m.date === k && m.attendees.includes(CURRENT_USER_ID)).forEach((m) => out.push({ id: m.id, kind: "meeting", label: `${m.start} ${m.title}`, tint: projectById(m.projectId)?.tint, ink: projectById(m.projectId)?.ink, color: projectById(m.projectId)?.color }));
+        if (layers.meetings) meetings.filter((m) => m.date === k && m.attendees.includes(CURRENT_USER_ID)).forEach((m) => out.push({ id: m.id, kind: "meeting", label: `${m.start} ${m.title}`, tint: projectById(m.projectId)?.tint, ink: projectById(m.projectId)?.ink, color: projectById(m.projectId)?.color }));
         if (layers.leave) leaves.filter((l) => l.status === "Approved" && k >= l.from && k <= l.to).forEach((l) => out.push({ id: `l${l.id}`, kind: "leave", label: `${l.personId === CURRENT_USER_ID ? "You" : personById(l.personId)?.name.split(" ")[0]} · ${l.type === "Holiday" ? "Paid time off" : "Away"}`, personId: l.personId }));
         return out;
     };
@@ -52,27 +57,35 @@ export const CalendarPage = () => {
 
     const KIND = {
         meeting: { dot: "bg-blue-500", chip: "bg-utility-blue-50 text-utility-blue-700 ring-utility-blue-200" },
-        due: { dot: "bg-error-solid", chip: "bg-primary text-secondary ring-secondary" },
-        contract: { dot: "bg-brand-solid", chip: "bg-brand-primary text-brand-secondary ring-brand" },
+        due: { dot: "bg-error-solid", chip: "bg-error-50 text-error-700 ring-error-200" },
+        contract: { dot: "bg-purple-500", chip: "bg-utility-purple-50 text-utility-purple-700 ring-utility-purple-200" },
         leave: { dot: "bg-warning-solid", chip: "bg-warning-primary text-warning-primary ring-warning" },
         holiday: { dot: "bg-fg-quaternary", chip: "bg-secondary text-tertiary ring-secondary" },
     } as const;
     const Pill = ({ e, full }: { e: Ev; full?: boolean }) => {
         const k = KIND[e.kind];
         const drag = e.kind === "due" && canEdit(e.taskId!);
-        return (
-            <span
-                draggable={drag}
-                onDragStart={drag ? (ev) => { ev.dataTransfer.setData("text/plain", e.taskId!); setDragId(e.taskId!); } : undefined}
-                onDragEnd={() => { setDragId(null); setOver(null); }}
-                onClick={e.taskId ? (ev) => { ev.stopPropagation(); nav(`/tasks?open=${e.taskId}`); } : undefined}
-                title={drag ? `${e.label} · drag to another day to move it` : e.label}
-                className={cx("flex w-full min-w-0 items-center gap-1.5 rounded-md px-1.5 py-1 text-xs font-medium ring-1 ring-inset", k.chip, drag && "cursor-grab hover:shadow-xs", dragId === e.taskId && "opacity-40")}
-            >
-                <span className={cx("size-1.5 shrink-0 rounded-full", k.dot)} />
-                <span className={full ? "line-clamp-2" : "truncate"}>{e.label}</span>
-            </span>
-        );
+        const className = cx("flex w-full min-w-0 items-center gap-1.5 rounded-md px-1.5 py-1 text-xs font-medium ring-1 ring-inset", k.chip, drag && "cursor-grab hover:shadow-xs", dragId === e.taskId && "opacity-40");
+        const style = e.tint && e.ink ? { backgroundColor: e.tint, color: e.ink, borderColor: `${e.color ?? e.ink}66` } : undefined;
+        const content = <><span className={cx("size-1.5 shrink-0 rounded-full", k.dot)} /><span className={full ? "line-clamp-2" : "truncate"}>{e.label}</span></>;
+        if (e.taskId) {
+            return (
+                <button
+                    type="button"
+                    draggable={drag}
+                    onDragStart={drag ? (ev) => { ev.dataTransfer.setData("text/plain", e.taskId!); setDragId(e.taskId!); } : undefined}
+                    onDragEnd={() => { setDragId(null); setOver(null); }}
+                    onClick={(ev) => { ev.stopPropagation(); nav(`/tasks?open=${e.taskId}`); }}
+                    aria-label={`Open task: ${e.label}`}
+                    title={drag ? `${e.label} · drag to another day to move it` : e.label}
+                    style={style}
+                    className={className}
+                >
+                    {content}
+                </button>
+            );
+        }
+        return <span title={e.label} style={style} className={className}>{content}</span>;
     };
 
     // grid days
@@ -89,11 +102,11 @@ export const CalendarPage = () => {
         <>
             <PageHeader
                 title="Calendar"
-                subtitle="Your meetings, deadlines and team leave in one place. Drag a deadline to another day to move it."
                 actions={
                     <>
-                        <Button color="secondary" onClick={() => nav("/leave?tab=leave&request=1")}>Plan leave</Button>
-                        <Button iconLeading={Plus} onClick={() => setToast("New meeting: SmartAvatar only, Outlook event, or Outlook with a Teams link")}>New meeting</Button>
+                        <Button color="secondary" onClick={() => nav("/leave?tab=leave&request=1")}>Request leave</Button>
+                        <Button iconLeading={Plus} onClick={() => setMeetingOpen(true)}>New meeting</Button>
+                        <MeetingModal isOpen={meetingOpen} onClose={() => setMeetingOpen(false)} date={selected} />
                     </>
                 }
             />
@@ -103,11 +116,11 @@ export const CalendarPage = () => {
                 <header className="flex flex-col gap-4 border-b border-secondary px-5 py-4">
                     <div className="flex flex-wrap items-center gap-3">
                         <div className="flex items-center gap-1">
-                            <Button size="sm" color="tertiary" iconLeading={ChevronLeft} aria-label="Previous" onClick={() => (mode === "month" ? setCursor(new Date(y, m - 1, 1)) : setSelected(toKey(addDays(sel, -7))))} />
-                            <Button size="sm" color="tertiary" iconLeading={ChevronRight} aria-label="Next" onClick={() => (mode === "month" ? setCursor(new Date(y, m + 1, 1)) : setSelected(toKey(addDays(sel, 7))))} />
+                            <Button size="sm" color="tertiary" iconLeading={ChevronLeft} aria-label={`Previous ${mode}`} onClick={() => (mode === "month" ? setCursor(new Date(y, m - 1, 1)) : setSelected(toKey(addDays(sel, -7))))} />
+                            <Button size="sm" color="tertiary" iconLeading={ChevronRight} aria-label={`Next ${mode}`} onClick={() => (mode === "month" ? setCursor(new Date(y, m + 1, 1)) : setSelected(toKey(addDays(sel, 7))))} />
                         </div>
                         <p className="text-lg font-semibold text-primary">{mode === "month" ? `${MONTHS[m]} ${y}` : `${fmtDate(days[0]).slice(0, 5)} – ${fmtDate(days[6])}`}</p>
-                        <Button size="sm" color="secondary" onClick={() => { setCursor(new Date(new Date(now).getFullYear(), new Date(now).getMonth(), 1)); setSelected(todayKey); }}>Today</Button>
+                        <Button size="sm" color="secondary" onClick={() => { setCursor(new Date(new Date(now).getFullYear(), new Date(now).getMonth(), 1)); setSelected(todayKey); }}>Go to today</Button>
                         <div className="ml-auto">
                             <ButtonGroup selectedKeys={[mode]} onSelectionChange={(k) => { const v = [...k][0]; if (v) setMode(v as "month" | "week"); }}>
                                 <ButtonGroupItem id="month">Month</ButtonGroupItem>
@@ -126,7 +139,7 @@ export const CalendarPage = () => {
                 </header>
 
                 <div className="grid grid-cols-7 border-b border-secondary text-xs font-semibold text-tertiary">
-                    {days.slice(0, 7).map((d) => <div key={d.getDay()} className={cx("px-3 py-2.5", mode === "week" && toKey(d) === todayKey && "text-brand-secondary")}>{dayName(d)}{mode === "week" ? ` ${d.getDate()}` : ""}</div>)}
+                    {days.slice(0, 7).map((d) => <div key={d.getDay()} className={cx("px-3 py-2.5", mode === "week" && toKey(d) === todayKey && "text-brand-secondary")}>{dayName(d)}</div>)}
                 </div>
                 <div className="grid grid-cols-7">
                     {days.map((d) => {
@@ -149,7 +162,15 @@ export const CalendarPage = () => {
                                     over === k && "bg-brand-primary",
                                 )}
                             >
-                                {mode === "month" && <span className={cx("mb-0.5 flex size-7 items-center justify-center rounded-full text-sm font-semibold", k === todayKey ? "bg-brand-solid text-white" : inMonth ? "text-secondary" : "text-quaternary")}>{d.getDate()}</span>}
+                                <button
+                                    type="button"
+                                    aria-label={`Select ${fmtDate(d)}`}
+                                    aria-pressed={selected === k}
+                                    onClick={(e) => { e.stopPropagation(); setSelected(k); }}
+                                    className={cx("mb-0.5 flex size-7 items-center justify-center rounded-full text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand", k === todayKey ? "bg-brand-solid text-white" : inMonth ? "text-secondary hover:bg-primary" : "text-quaternary")}
+                                >
+                                    {d.getDate()}
+                                </button>
                                 {ev.slice(0, max).map((e) => <Pill key={e.id} e={e} full={mode === "week"} />)}
                                 {ev.length > max && <span className="px-1.5 text-xs font-semibold text-brand-secondary">+{ev.length - max} more</span>}
                             </div>
@@ -167,15 +188,15 @@ export const CalendarPage = () => {
                                 <li key={e.id} className="flex items-center gap-3">
                                     {e.personId ? <PersonAvatar id={e.personId} size="xs" /> : <span className={cx("size-2.5 shrink-0 rounded-full", KIND[e.kind].dot)} />}
                                     <span className="min-w-0 flex-1 truncate text-sm text-secondary">{e.label}</span>
-                                    {e.taskId && <Button size="sm" color="link-color" onClick={() => nav(`/tasks?open=${e.taskId}`)}>Open</Button>}
+                                    {e.taskId && <Button size="sm" color="link-color" onClick={() => nav(`/tasks?open=${e.taskId}`)}>Open task</Button>}
                                 </li>
                             ))}
                         </ul>
                     )}
                     {selected >= todayKey && !isWeekend(sel) && (
                         <div className="mt-4 flex flex-wrap gap-2 border-t border-secondary pt-4">
-                            <Button size="sm" color="secondary" onClick={() => nav(`/leave?tab=leave&request=1&from=${selected}`)}>Plan leave this day</Button>
-                            <Button size="sm" color="secondary" onClick={() => nav("/tasks?new=1")}>New task due this day</Button>
+                            <Button size="sm" color="secondary" onClick={() => nav(`/leave?tab=leave&request=1&from=${selected}`)}>Request leave</Button>
+                            <Button size="sm" color="secondary" onClick={() => nav("/tasks?new=1")}>Assign task</Button>
                         </div>
                     )}
                 </Card>

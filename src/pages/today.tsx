@@ -11,7 +11,7 @@ import { Button } from "@/components/base/buttons/button";
 import { Card, Empty, PersonAvatar } from "@/components/app/ui";
 import { AddTimeModal } from "@/components/app/time-widgets";
 import { addDays, dayName, fmtBothZones, fmtDate, fmtMin, hhmm, startOfWeek, toKey } from "@/data/dates";
-import { CURRENT_USER_ID, MEETINGS, type Task, personById, projectById } from "@/data/mock";
+import { CURRENT_USER_ID, type Task, personById, projectById } from "@/data/mock";
 import { Tab, TabList, Tabs } from "@/components/application/tabs/tabs";
 import { FeaturedIcon } from "@/components/foundations/featured-icon/featured-icon";
 import { ProgressBarCircle } from "@/components/base/progress-indicators/progress-circles";
@@ -24,7 +24,7 @@ import { expectedMinutes, leaveOn } from "./time/time-utils";
 
 export const TodayPage = () => {
     const s = useStore();
-    const { tasks, inbox, startTask, todayKey, me, entriesFor, leaves, settings, monthRecord, handovers } = s;
+    const { tasks, inbox, startTask, todayKey, me, entriesFor, leaves, meetings: allMeetings, settings, monthRecord, handovers } = s;
     const nav = useNavigate();
     const [log, setLog] = useState(false);
     const [more, setMore] = useState(false);
@@ -46,7 +46,7 @@ export const TodayPage = () => {
     const bucket = (t: Task) => (t.due < todayKey ? "Late" : t.due === todayKey ? "Today" : t.due <= sunday ? "This week" : t.due <= nextSunday ? "Next week" : t.due <= monthEnd ? "This month" : "Later");
 
     const week = Array.from({ length: 5 }, (_, i) => addDays(monday, i));
-    const meetings = MEETINGS.filter((m) => m.date === todayKey && m.attendees.includes(CURRENT_USER_ID)).sort((a, b) => a.start.localeCompare(b.start));
+    const meetings = allMeetings.filter((m) => m.date === todayKey && m.attendees.includes(CURRENT_USER_ID)).sort((a, b) => a.start.localeCompare(b.start));
     const away = leaves.filter((l) => l.status === "Approved" && l.to >= toKey(monday) && l.from <= toKey(addDays(monday, 4)));
     const prevMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
     const prevKey = `${prevMonth.getFullYear()}-${String(prevMonth.getMonth() + 1).padStart(2, "0")}`;

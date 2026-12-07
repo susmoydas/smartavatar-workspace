@@ -2,7 +2,7 @@
 //  - a timer that runs in the background and moves with you from task to task,
 //  - one end-of-day card that is already filled in, confirmed with one click,
 //  - a small manual form only for days you forgot.
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Calendar, Check, Clock, PauseCircle, PlayCircle, Plus, SearchLg, SwitchHorizontal01, XClose } from "@/icons";
 import { Dialog, Modal, ModalOverlay } from "@/components/application/modals/modal";
 import { Badge } from "@/components/base/badges/badges";
@@ -177,7 +177,7 @@ export const ConfirmDayModal = ({ isOpen, onClose, date }: { isOpen: boolean; on
     const usual = (me.weeklyHours / 5) * 60;
     const set = (key: string, patch: Partial<DraftLine>) => setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)));
     const taskOptions = [
-        ...tasks.filter((t) => t.status !== "Done").map((t) => ({ id: `task:${t.id}`, label: t.title, supportingText: projectById(t.projectId)?.name })),
+        ...tasks.filter((t) => t.status !== "Done").map((t) => ({ id: `task:${t.id}`, label: t.title, supportingText: [projectById(t.projectId)?.name, t.wp].filter(Boolean).join(" · ") })),
         ...INTERNAL_CATEGORIES.map((c) => ({ id: `cat:${c}`, label: c, supportingText: "SmartAvatar internal" })),
     ];
 
@@ -313,20 +313,22 @@ export const ConfirmDayModal = ({ isOpen, onClose, date }: { isOpen: boolean; on
 /* ------------------------------------------------------------------ */
 /* Manual add, only for a day you forgot                               */
 /* ------------------------------------------------------------------ */
-export const AddTimeModal = ({ isOpen, onClose, date: initialDate }: { isOpen: boolean; onClose: () => void; date: string }) => {
+export const AddTimeModal = ({ isOpen, onClose, date: initialDate, taskId: initialTaskId }: { isOpen: boolean; onClose: () => void; date: string; taskId?: string }) => {
     const { addEntry, tasks, setToast, isBlocked } = useStore();
     const [date, setDate] = useState(initialDate);
-    const [target, setTarget] = useState<string | null>(null);
+    const [target, setTarget] = useState<string | null>(initialTaskId ? `task:${initialTaskId}` : null);
     const [minutes, setMinutes] = useState(60);
     const [note, setNote] = useState("");
-    const [lastDate, setLastDate] = useState(initialDate);
-    if (initialDate !== lastDate) {
-        setLastDate(initialDate);
+    useEffect(() => {
+        if (!isOpen) return;
         setDate(initialDate);
-    }
+        setTarget(initialTaskId ? `task:${initialTaskId}` : null);
+        setMinutes(60);
+        setNote("");
+    }, [isOpen, initialDate, initialTaskId]);
 
     const options = [
-        ...tasks.filter((t) => t.status !== "Done").map((t) => ({ id: `task:${t.id}`, label: t.title, supportingText: projectById(t.projectId)?.name })),
+        ...tasks.filter((t) => t.status !== "Done" || t.id === initialTaskId).map((t) => ({ id: `task:${t.id}`, label: t.title, supportingText: [projectById(t.projectId)?.name, t.wp].filter(Boolean).join(" · ") })),
         ...PROJECTS.filter((p) => p.id !== INTERNAL_ID).map((p) => ({ id: `proj:${p.id}`, label: `${p.name} (no task)`, supportingText: "Project" })),
         ...INTERNAL_CATEGORIES.map((c) => ({ id: `cat:${c}`, label: c, supportingText: "SmartAvatar internal" })),
     ];
@@ -395,7 +397,7 @@ export const AddTimeModal = ({ isOpen, onClose, date: initialDate }: { isOpen: b
                     </div>
                     <div className="flex justify-end gap-2 border-t border-secondary px-6 py-4">
                         <Button color="secondary" onClick={onClose}>
-                            Cancel
+                            Cancel time entry
                         </Button>
                         <Button color="primary" isDisabled={!target} onClick={save}>
                             Add {fmtMin(minutes)}

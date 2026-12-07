@@ -1,15 +1,16 @@
 // FR-027: bulk edit, templates and bulk create.
 // Bulk edit follows the same rules as one edit: a task the person may not change is skipped, and the
 // result says how many and why (SRS 9.2).
-import { useState } from "react";
-import { Check, Copy01, LayoutAlt01, XClose } from "@/icons";
+import { useEffect, useState } from "react";
+import { Check, Copy01, LayoutAlt01, Plus, XClose } from "@/icons";
 import { Dialog, Modal, ModalOverlay } from "@/components/application/modals/modal";
+import { Badge } from "@/components/base/badges/badges";
 import { Button } from "@/components/base/buttons/button";
 import { Table, TableCard } from "@/components/application/table/table";
 import { Select } from "@/components/base/select/select";
 import { AvatarStack, ProjectTag, Segmented, StatusBadge } from "@/components/app/ui";
 import { addDays, fmtDate, fromKey, toKey } from "@/data/dates";
-import { CURRENT_USER_ID, PEOPLE, PROJECTS, STATUSES, type Task, type TaskStatus, personById, projectById } from "@/data/mock";
+import { CURRENT_USER_ID, INTERNAL_ID, PEOPLE, PROJECTS, STATUSES, type Task, type TaskStatus, personById, projectById } from "@/data/mock";
 import { useStore } from "@/store/app-store";
 import { cx } from "@/utils/cx";
 
@@ -25,9 +26,43 @@ const rights = (t: Task, isManager: boolean) => {
 };
 
 type Action = "status" | "priority" | "due" | "assign";
+export type GroupBy = "status" | "project" | "due" | "person";
 
-export const BulkList = ({ tasks, onOpen }: { tasks: Task[]; onOpen: (id: string) => void }) => {
-    const { todayKey, isManager, updateTask, setToast, isBlocked } = useStore();
+export const QuickAddTask = ({ status, defaultProjectId }: { status: TaskStatus; defaultProjectId?: string }) => {
+    const { addTask, isManager, todayKey, setToast, allProjects } = useStore();
+    const allowed = allProjects.filter((project) => isManager || project.type === "internal");
+    const projectUnavailable = defaultProjectId && !allowed.some((project) => project.id === defaultProjectId);
+    const initialProject = allowed.some((project) => project.id === defaultProjectId) ? defaultProjectId! : allowed.find((project) => project.id === INTERNAL_ID)?.id ?? allowed[0]?.id;
+    const [title, setTitle] = useState("");
+    const [projectId, setProjectId] = useState(initialProject ?? "");
+    useEffect(() => setProjectId(initialProject ?? ""), [initialProject]);
+    if (!allowed.length || projectUnavailable || status === "Done") return null;
+    const create = () => {
+        const cleanTitle = title.trim();
+        if (!cleanTitle || !allowed.some((project) => project.id === projectId)) return;
+        addTask({ title: cleanTitle, projectId, status, priority: "Medium", due: todayKey, estimate: 2, responsible: [CURRENT_USER_ID], accountable: "jose", consulted: [], informed: [], description: "" });
+        setToast(`Assigned “${cleanTitle}” for ${fmtDate(todayKey)}.`);
+        setTitle("");
+    };
+    return (
+        <div className="flex items-center gap-2 rounded-lg border border-dashed border-secondary px-3 py-2">
+            <Plus className="size-4 shrink-0 text-fg-quaternary" />
+            <input aria-label={`Add a task in ${status}`} value={title} onChange={(event) => setTitle(event.target.value)} onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                    event.preventDefault();
+                    create();
+                }
+            }} placeholder="Add a task and press Enter" className="min-w-0 flex-1 bg-transparent text-sm text-primary outline-none placeholder:text-placeholder" />
+            <Select size="sm" aria-label="Project for new task" selectedKey={projectId} onSelectionChange={(key) => setProjectId(String(key))} items={allowed.map((project) => ({ id: project.id, label: project.name }))}>
+                {(item) => <Select.Item id={item.id} label={item.label} />}
+            </Select>
+            <Button size="sm" color="tertiary" isDisabled={!title.trim()} onClick={create}>Assign</Button>
+        </div>
+    );
+};
+
+export const BulkList = ({ tasks, onOpen, groupBy = "status", defaultProjectId }: { tasks: Task[]; onOpen: (id: string) => void; groupBy?: GroupBy; defaultProjectId?: string }) => {
+    const { todayKey, isManager, updateTask, setToast, isBlocked, allProjects } = useStore();
     const [sel, setSel] = useState<string[]>([]);
     const [action, setAction] = useState<Action>("status");
     const [value, setValue] = useState<string | null>(null);
@@ -90,42 +125,120 @@ export const BulkList = ({ tasks, onOpen }: { tasks: Task[]; onOpen: (id: string
                     <button type="button" aria-label="Close message" onClick={() => setResult(null)}><XClose className="size-4" /></button>
                 </div>
             )}
-            <TableCard.Root>
-                <TableCard.Header title="Tasks" badge={`${tasks.length}`} description="Tick tasks to change several at once. Click a row to open it." />
-                <Table
-                    aria-label="Tasks"
-                    selectionMode="multiple"
-                    selectionBehavior="toggle"
-                    selectedKeys={new Set(sel)}
-                    onSelectionChange={(keys) => setSel(keys === "all" ? tasks.map((t) => t.id) : ([...keys] as string[]))}
-                    onRowAction={(k) => onOpen(String(k))}
-                >
-                    <Table.Header>
-                        <Table.Head id="title" label="Task" isRowHeader className="w-full" />
-                        <Table.Head id="project" label="Project" />
-                        <Table.Head id="status" label="Status" />
-                        <Table.Head id="priority" label="Priority" />
-                        <Table.Head id="due" label="Due" />
-                        <Table.Head id="raci" label="RACI" />
-                    </Table.Header>
-                    <Table.Body items={tasks}>
-                        {(t) => {
-                            const late = t.status !== "Done" && t.due < todayKey;
-                            return (
-                                <Table.Row id={t.id} className="cursor-pointer">
-                                    <Table.Cell className="font-semibold text-primary">{t.title}{t.recurrence ? " ↻" : ""}</Table.Cell>
-                                    <Table.Cell><ProjectTag id={t.projectId} label={`${projectById(t.projectId)?.name}${t.wp ? ` · ${t.wp}` : ""}`} /></Table.Cell>
-                                    <Table.Cell><StatusBadge status={late ? "Late" : t.status} /></Table.Cell>
-                                    <Table.Cell>{t.priority}</Table.Cell>
-                                    <Table.Cell className={cx("whitespace-nowrap", late && "font-semibold text-error-primary")}>{fmtDate(t.due)}</Table.Cell>
-                                    <Table.Cell><AvatarStack ids={[t.accountable, ...t.responsible.filter((r) => r !== t.accountable)]} /></Table.Cell>
-                                </Table.Row>
-                            );
+            {groupTasks(tasks, groupBy, todayKey, allProjects).map((group) => (
+                <TableCard.Root key={group.id}>
+                    <TableCard.Header title={group.label} badge={`${group.tasks.length}`} />
+                    <Table
+                        aria-label={`Tasks grouped by ${group.label}`}
+                        selectionMode="multiple"
+                        selectionBehavior="toggle"
+                        selectedKeys={new Set(sel)}
+                        onSelectionChange={(keys) => {
+                            const selectedGroup = keys === "all" ? group.tasks.map((task) => task.id) : [...keys] as string[];
+                            setSel((current) => [...new Set([...current.filter((id) => !group.tasks.some((task) => task.id === id)), ...selectedGroup])]);
                         }}
-                    </Table.Body>
-                </Table>
-            </TableCard.Root>
+                        onRowAction={(key) => onOpen(String(key))}
+                    >
+                        <Table.Header>
+                            <Table.Head id="title" label="Task" isRowHeader className="w-full" />
+                            <Table.Head id="project" label="Project" />
+                            <Table.Head id="status" label="Status" />
+                            <Table.Head id="priority" label="Priority" />
+                            <Table.Head id="due" label="Due" />
+                            <Table.Head id="raci" label="RACI" />
+                        </Table.Header>
+                        <Table.Body items={group.tasks}>
+                            {(task) => <InlineTaskRow task={task} todayKey={todayKey} onOpen={() => onOpen(task.id)} />}
+                        </Table.Body>
+                    </Table>
+                    {groupBy === "status" && group.status && group.status !== "Done" && <div className="border-t border-secondary p-3"><QuickAddTask status={group.status} defaultProjectId={defaultProjectId} /></div>}
+                </TableCard.Root>
+            ))}
         </div>
+    );
+};
+
+type TaskGroup = { id: string; label: string; status?: TaskStatus; tasks: Task[] };
+
+const groupTasks = (tasks: Task[], groupBy: GroupBy, todayKey: string, projects: typeof PROJECTS): TaskGroup[] => {
+    if (groupBy === "status") return STATUSES.map((status) => ({ id: status, label: status, status, tasks: tasks.filter((task) => task.status === status) }));
+    const groups = new Map<string, Task[]>();
+    for (const task of tasks) {
+        let key = "";
+        if (groupBy === "project") key = task.projectId;
+        if (groupBy === "person") key = task.responsible[0] ?? "unassigned";
+        if (groupBy === "due") key = task.status === "Done" ? "Done" : task.due < todayKey ? "Late" : task.due === todayKey ? "Today" : task.due <= toKey(addDays(fromKey(todayKey), 6)) ? "This week" : "Later";
+        groups.set(key, [...(groups.get(key) ?? []), task]);
+    }
+    return [...groups.entries()].map(([id, grouped]) => ({
+        id,
+        label: groupBy === "project" ? projects.find((project) => project.id === id)?.name ?? "Other project" : groupBy === "person" ? personById(id)?.name ?? (id === "unassigned" ? "Unassigned" : "Other people") : id,
+        tasks: grouped,
+    })).sort((a, b) => a.label.localeCompare(b.label));
+};
+
+const InlineTaskRow = ({ task, todayKey, onOpen }: { task: Task; todayKey: string; onOpen: () => void }) => {
+    const { isManager, updateTask, setToast, isBlocked } = useStore();
+    const can = rights(task, isManager);
+    const late = task.status !== "Done" && task.due < todayKey;
+    return (
+        <Table.Row id={task.id} className="cursor-pointer">
+            <Table.Cell className="font-semibold text-primary">
+                <button type="button" onClick={onOpen} className="max-w-80 truncate text-left hover:underline">{task.title}{task.recurrence ? " ↻" : ""}</button>
+            </Table.Cell>
+            <Table.Cell><ProjectTag id={task.projectId} label={`${projectById(task.projectId)?.name}${task.wp ? ` · ${task.wp}` : ""}`} /></Table.Cell>
+            <Table.Cell>
+                <div className="flex items-center gap-1">
+                    {can.status(task.status) ? (
+                        <Select size="sm" aria-label={`Status for ${task.title}`} selectedKey={task.status} onSelectionChange={(key) => {
+                            const status = String(key) as TaskStatus;
+                            if (!can.status(status)) {
+                                setToast("Only the Accountable person can mark this done.");
+                                return;
+                            }
+                            updateTask(task.id, { status }, `Status ${task.status} → ${status}`);
+                            setToast(`Moved to ${status}.`);
+                        }} items={STATUSES.map((status) => ({ id: status, label: status, isDisabled: !can.status(status) }))}>
+                            {(item) => <Select.Item id={item.id} label={item.label} isDisabled={item.isDisabled} />}
+                        </Select>
+                    ) : <StatusBadge status={task.status} />}
+                    {late && <Badge size="sm" color="error">Late</Badge>}
+                </div>
+            </Table.Cell>
+            <Table.Cell>
+                {can.plan ? (
+                    <Select size="sm" aria-label={`Priority for ${task.title}`} selectedKey={task.priority} onSelectionChange={(key) => {
+                        const priority = String(key) as Task["priority"];
+                        updateTask(task.id, { priority }, `Priority ${task.priority} → ${priority}`);
+                        setToast(`Priority set to ${priority}.`);
+                    }} items={["High", "Medium", "Low"].map((priority) => ({ id: priority, label: priority }))}>
+                        {(item) => <Select.Item id={item.id} label={item.label} />}
+                    </Select>
+                ) : <span>{task.priority}</span>}
+            </Table.Cell>
+            <Table.Cell className={cx("whitespace-nowrap", late && "font-semibold text-error-primary")}>
+                {can.plan ? (
+                    <input type="date" aria-label={`Due date for ${task.title}`} value={task.due} disabled={isBlocked(task.id, "date changes")} onChange={(event) => {
+                        const due = event.currentTarget.value;
+                        if (!due) return;
+                        updateTask(task.id, { due }, `Due date ${fmtDate(task.due)} → ${fmtDate(due)}`);
+                        setToast(`Due date set to ${fmtDate(due)}.`);
+                    }} className="w-32 rounded-md bg-transparent px-1 py-1 text-sm text-secondary outline-none focus:ring-2 focus:ring-brand disabled:opacity-50" />
+                ) : fmtDate(task.due)}
+            </Table.Cell>
+            <Table.Cell>
+                <div className="flex items-center gap-2">
+                    <AvatarStack ids={[task.accountable, ...task.responsible.filter((personId) => personId !== task.accountable)]} />
+                    {can.plan && <Select size="sm" aria-label={`Responsible for ${task.title}`} selectedKey={task.responsible[0] ?? null} onSelectionChange={(key) => {
+                        const id = String(key);
+                        updateTask(task.id, { responsible: [id, ...task.responsible.slice(1).filter((personId) => personId !== id)] }, `Responsible changed to ${personById(id)?.name}`);
+                        setToast(`Responsible changed to ${personById(id)?.name}.`);
+                    }} items={PEOPLE.map((person) => ({ id: person.id, label: person.id === CURRENT_USER_ID ? "You" : person.name }))}>
+                        {(item) => <Select.Item id={item.id} label={item.label} />}
+                    </Select>}
+                </div>
+            </Table.Cell>
+        </Table.Row>
     );
 };
 

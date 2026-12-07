@@ -13,6 +13,7 @@ import {
     LEAVES,
     type Leave,
     MEETINGS,
+    type Meeting,
     PEOPLE,
     PROJECTS,
     type Project,
@@ -72,6 +73,7 @@ interface State {
     inbox: InboxItem[];
     leaves: Leave[];
     expenses: Expense[];
+    meetings: Meeting[];
     snoozedUntil?: number;
     settings: Settings;
     tourDone: boolean;
@@ -84,6 +86,7 @@ interface State {
     /** FR-071: work package freezes, key "projectId|WP2". */
     freezes: Record<string, Freeze>;
     handovers: Handover[];
+    projectTeamsChannels: Record<string, string>;
 }
 
 export type FreezeBlock = "new tasks" | "date changes" | "scope changes" | "hours" | "file uploads";
@@ -134,6 +137,7 @@ const freshState = (): State => {
         inbox: INBOX,
         leaves: LEAVES,
         expenses: EXPENSES,
+        meetings: MEETINGS,
         settings: { reminderTime: "16:30", theme: "light", weeklyDigest: true },
         tourDone: false,
         setupDone: false,
@@ -143,6 +147,7 @@ const freshState = (): State => {
         dashLayouts: {},
         freezes: {},
         handovers: HANDOVERS,
+        projectTeamsChannels: {},
     };
 };
 
@@ -262,7 +267,7 @@ const useStoreValue = () => {
         if (state.timer && toKey(new Date(state.timer.startedAt)) === date)
             push({ key: "", projectId: state.timer.projectId, taskId: state.timer.taskId, category: state.timer.category, minutes: timerMinutes, source: "running" });
         const logged = new Set(entriesFor(date).map((e) => e.note));
-        for (const m of MEETINGS.filter((m) => m.date === date && m.attendees.includes(CURRENT_USER_ID))) {
+        for (const m of state.meetings.filter((m) => m.date === date && m.attendees.includes(CURRENT_USER_ID))) {
             if (logged.has(`meeting:${m.id}`)) continue;
             map.set(`meeting|${m.id}`, {
                 key: `meeting|${m.id}`,
@@ -331,11 +336,37 @@ const useStoreValue = () => {
         });
     const addTask = (t: Omit<Task, "id" | "comments" | "history" | "subtasks">) =>
         update((s) => ({ ...s, tasks: [...s.tasks, { ...t, id: newId("t"), comments: [], subtasks: [], history: [{ at: todayKey, by: CURRENT_USER_ID, text: "Created the task" }] }] }));
+    const duplicateTask = (id: string) => {
+        const source = state.tasks.find((task) => task.id === id);
+        if (!source) return undefined;
+        const duplicate: Task = {
+            ...source,
+            id: newId("t"),
+            status: "To do",
+            pinned: undefined,
+            recurrence: undefined,
+            blocked: undefined,
+            blockedBy: undefined,
+            approvals: [],
+            reviews: [],
+            comments: [],
+            subtasks: source.subtasks.map((item) => ({ ...item, done: false })),
+            history: [{ at: todayKey, by: CURRENT_USER_ID, text: `Duplicated from ${source.id}` }],
+        };
+        toastUndo(`Duplicated ${source.title}.`);
+        update((s) => ({ ...s, tasks: [...s.tasks, duplicate] }));
+        return duplicate.id;
+    };
     const updateInbox = (id: string, patch: Partial<InboxItem>) => update((s) => ({ ...s, inbox: s.inbox.map((i) => (i.id === id ? { ...i, ...patch } : i)) }));
     const addLeave = (l: Omit<Leave, "id" | "personId" | "status">) =>
         update((s) => ({ ...s, leaves: [...s.leaves, { ...l, id: newId("l"), personId: CURRENT_USER_ID, status: l.type === "Sick day" ? "Approved" : "Waiting" }] }));
     const setLeaveStatus = (id: string, status: Leave["status"]) => setUndoSnap(state) ?? update((s) => ({ ...s, leaves: s.leaves.map((l) => (l.id === id ? { ...l, status } : l)) }));
     const addExpense = (x: Omit<Expense, "id" | "personId" | "status">) => update((s) => ({ ...s, expenses: [...s.expenses, { ...x, id: newId("x"), personId: CURRENT_USER_ID, status: "Draft" }] }));
+    const addMeeting = (meeting: Omit<Meeting, "id">) => {
+        const created = { ...meeting, id: newId("m") };
+        update((s) => ({ ...s, meetings: [...s.meetings, created] }));
+        return created;
+    };
     const setExpenseStatus = (ids: string[], status: Expense["status"]) => setUndoSnap(state) ?? update((s) => ({ ...s, expenses: s.expenses.map((x) => (ids.includes(x.id) ? { ...x, status } : x)) }));
 
     const setRole = (role: Role) => update((s) => ({ ...s, role }));
@@ -345,6 +376,12 @@ const useStoreValue = () => {
     const finishSetup = () => update((s) => ({ ...s, setupDone: true, tourDone: true }));
     const finishOnboarding = () => update((s) => ({ ...s, memberOnboarded: true }));
     const addProject = (p: Project) => update((s) => ({ ...s, customProjects: [...s.customProjects, p] }));
+    const setProjectTeamsChannel = (projectId: string, url: string) => update((s) => {
+        const projectTeamsChannels = { ...s.projectTeamsChannels };
+        if (url) projectTeamsChannels[projectId] = url;
+        else delete projectTeamsChannels[projectId];
+        return { ...s, projectTeamsChannels };
+    });
     const setFreeze = (key: string, f: Freeze) => update((s) => ({ ...s, freezes: { ...s.freezes, [key]: f } }));
     /** True when this task sits in a frozen work package that blocks the given thing. */
     const isBlocked = (taskId: string | undefined, block: FreezeBlock) => {
@@ -395,11 +432,13 @@ const useStoreValue = () => {
         setMonth,
         updateTask,
         addTask,
+        duplicateTask,
         updateInbox,
         addLeave,
         setLeaveStatus,
         addExpense,
         setExpenseStatus,
+        addMeeting,
         setRole,
         setSettings,
         snooze,
@@ -407,6 +446,7 @@ const useStoreValue = () => {
         finishSetup,
         finishOnboarding,
         addProject,
+        setProjectTeamsChannel,
         signIn,
         setDashLayout,
         setFreeze,
