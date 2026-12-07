@@ -26,7 +26,7 @@ export const PeoplePage = () => {
     const [, bump] = useState(0);
     return (
         <>
-            <PageHeader title="People and roles" subtitle="About 20 people in the Netherlands, Bangladesh and Denmark, one shared day on Amsterdam time." actions={<div className="flex items-center gap-3">{isAdmin && <Button onClick={() => setAdding(true)}>+ Add person</Button>}<Segmented value={group} onChange={setGroup} options={[{ id: "all", label: "Everyone" }, { id: "Europe", label: "Europe" }, { id: "Bangladesh", label: "Bangladesh" }]} /></div>} />
+            <PageHeader title="People and roles" subtitle="Times are shown in Amsterdam time." actions={<div className="flex items-center gap-3">{isAdmin && <Button onClick={() => setAdding(true)}>Add person</Button>}<Segmented value={group} onChange={setGroup} options={[{ id: "all", label: "Everyone" }, { id: "Europe", label: "Europe" }, { id: "Bangladesh", label: "Bangladesh" }]} /></div>} />
             <div className="mb-6"><Segmented value={ptab} onChange={setPtab} options={[{ id: "people", label: "People" }, ...(isAdmin ? [{ id: "access" as const, label: <span className="inline-flex items-center gap-1.5 text-brand-secondary" title="Restricted: admins">Access and audit<Shield01 className="size-3.5" /></span> }] : []), { id: "teams", label: "Teams" }]} /></div>
             {ptab === "access" && isAdmin && <AccessTab />}
             {ptab === "teams" && (
@@ -54,7 +54,7 @@ export const PeoplePage = () => {
                     </button>
                 ))}
             </div>}
-            {adding && <AddPersonModal onClose={() => setAdding(false)} onAdded={(name) => { bump((n) => n + 1); setToast(`${name} added. They get a sign-in email and see their projects on first login.`); }} />}
+            {adding && <AddPersonModal onClose={() => setAdding(false)} onAdded={(name) => { bump((n) => n + 1); setToast(`${name} added with the selected role and projects.`); }} />}
             {open && <PersonModal id={open.id} onClose={() => setParams({})} />}
         </>
     );
@@ -85,7 +85,7 @@ const PersonModal = ({ id, onClose }: { id: string; onClose: () => void }) => {
                         <div className="mt-5">
                             {tab === "overview" && (
                                 <div className="flex flex-col gap-4">
-                                    <p className="text-sm text-secondary">{p.about ?? "No description yet."}</p>
+                                    <p className="text-sm text-secondary">{p.about ?? "No profile description has been added."}</p>
                                     <div><p className="mb-2 text-sm font-semibold text-primary">Projects</p><div className="flex flex-wrap gap-2">{projects.map((pr) => <ProjectTag key={pr.id} id={pr.id} />)}</div></div>
                                     <p className="text-sm text-tertiary">Working hours {p.weeklyHours}h a week · Approver {personById(p.approverId)?.name ?? "any admin"}</p>
                                 </div>
@@ -110,7 +110,7 @@ const PersonModal = ({ id, onClose }: { id: string; onClose: () => void }) => {
                             )}
                         </div>
                     </div>
-                    <div className="flex justify-end border-t border-secondary px-6 py-4"><Button color="secondary" onClick={onClose}>Close</Button></div>
+                    <div className="flex justify-end border-t border-secondary px-6 py-4"><Button color="secondary" onClick={onClose}>Close profile</Button></div>
                 </Dialog>
             </Modal>
         </ModalOverlay>
@@ -141,7 +141,7 @@ const AccessTab = () => {
                             <Table.Row id={p.id}>
                                 <Table.Cell><PersonLine id={p.id} sub={`${p.jobTitle} · ${p.country}`} /></Table.Cell>
                                 <Table.Cell><Badge size="sm" color={p.role === "admin" ? "brand" : "gray"}>{ROLE_LABEL[p.role]}</Badge></Table.Cell>
-                                <Table.Cell className="text-right"><Button size="sm" color="link-color" onClick={() => { setWho(p.id); setReason(""); }}>Change</Button></Table.Cell>
+                                <Table.Cell className="text-right"><Button size="sm" color="link-color" onClick={() => { setWho(p.id); setReason(""); }}>Change role</Button></Table.Cell>
                             </Table.Row>
                         )}
                     </Table.Body>
@@ -152,8 +152,8 @@ const AccessTab = () => {
                     <ul className="mb-3 list-disc pl-5 text-sm text-secondary"><li>Gains company settings</li><li>Gains adding people</li><li>Keeps project roles</li></ul>
                     <Input label="Reason (required)" value={reason} onChange={setReason} />
                     <div className="mt-3 flex gap-2">
-                        <Button color="secondary" onClick={() => setWho(null)}>Cancel</Button>
-                        <Button isDisabled={!reason} onClick={() => { setAudit([{ at: todayKey, text: `You changed ${personById(who)?.name} to Administrator. Reason: ${reason}` }, ...audit]); setToast("Role changed and added to the audit timeline"); setWho(null); }}>Save change</Button>
+                        <Button color="secondary" onClick={() => setWho(null)}>Cancel role change</Button>
+                        <Button isDisabled={!reason} onClick={() => { setAudit([{ at: todayKey, text: `You changed ${personById(who)?.name} to Administrator. Reason: ${reason}` }, ...audit]); setToast("Role changed and added to the audit timeline."); setWho(null); }}>Save change</Button>
                     </div>
                 </Card>
             )}
@@ -222,8 +222,8 @@ const AddPersonModal = ({ onClose, onAdded }: { onClose: () => void; onAdded: (n
                         <p className="text-sm text-tertiary">Everyone is also in Internal (meetings, training). You can change all of this later.</p>
                     </div>
                     <div className="flex justify-end gap-2 border-t border-secondary px-6 py-4">
-                        <Button color="secondary" onClick={onClose}>Cancel</Button>
-                        <Button isDisabled={!ok} onClick={save}>Add and send invite</Button>
+                        <Button color="secondary" onClick={onClose}>Cancel person</Button>
+                        <Button isDisabled={!ok} onClick={save}>Add person</Button>
                     </div>
                 </Dialog>
             </Modal>

@@ -52,7 +52,7 @@ export const LoginPage = () => {
                     </div>
 
                     <h1 className="mt-10 text-display-md font-semibold text-primary">Log in</h1>
-                    <p className="mt-3 text-md text-tertiary">Welcome back! Please enter your details.</p>
+                    <p className="mt-3 text-md text-tertiary">Enter your work email and password.</p>
 
                     <div className="mt-8">
                         <Select

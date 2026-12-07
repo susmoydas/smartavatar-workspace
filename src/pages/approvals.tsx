@@ -124,7 +124,7 @@ export const ApprovalsPage = () => {
 
     return (
         <>
-            <PageHeader title="Approvals" subtitle="One at a time. Approve, and the next one appears." />
+            <PageHeader title="Approvals" subtitle="Approve or send back each item." />
             <div className="mb-8">
                 <Segmented
                     value={kind}
@@ -142,7 +142,7 @@ export const ApprovalsPage = () => {
                 <div className="mx-auto max-w-md py-16 text-center">
                     <FeaturedIcon icon={CheckCircle} color="success" theme="light" size="xl" className="mx-auto" />
                     <h2 className="mt-5 text-xl font-semibold text-primary">All done</h2>
-                    <p className="mt-1 text-md text-tertiary">{done ? `You handled ${done} ${done === 1 ? "item" : "items"}.` : "Nothing waits for you here."}</p>
+                    <p className="mt-1 text-md text-tertiary">{done ? `You handled ${done} ${done === 1 ? "item" : "items"}.` : "No approvals need a decision."}</p>
                     <Link to="/inbox" className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-secondary"><ArrowLeft className="size-4" /> Back to Inbox</Link>
                 </div>
             ) : (
@@ -165,8 +165,8 @@ export const ApprovalsPage = () => {
                         <div className="mt-6 border-t border-secondary pt-6">{item.body}</div>
                         <div className="mt-8 flex items-center gap-3">
                             <Button color="secondary" size="lg" iconLeading={XClose} onClick={() => decide(false)}>Send back</Button>
-                            {list.length > 1 && <Button color="link-gray" onClick={() => setIndex((i) => (i + 1) % list.length)}>Skip</Button>}
-                            <Button size="lg" className="ml-auto" iconLeading={Check} onClick={() => decide(true)}>Approve</Button>
+                            {list.length > 1 && <Button color="link-gray" onClick={() => setIndex((i) => (i + 1) % list.length)}>Next item</Button>}
+                            <Button size="lg" className="ml-auto" iconLeading={Check} onClick={() => decide(true)}>Approve item</Button>
                         </div>
                     </div>
                     <ul className="mt-6 flex flex-col gap-1">

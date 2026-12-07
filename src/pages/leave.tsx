@@ -35,7 +35,7 @@ export const LeavePage = () => {
 
     return (
         <>
-            <PageHeader title="Leave and expenses" subtitle="Approved leave fills your Time by itself." actions={<><Button color="secondary" iconLeading={Receipt} onClick={() => setExp(true)}>Add expense</Button><Button iconLeading={Umbrella03} onClick={() => setReq(true)}>Request leave</Button></>} />
+            <PageHeader title="Leave and expenses" subtitle="Approved leave appears in Time and Calendar." actions={<><Button color="secondary" iconLeading={Receipt} onClick={() => setExp(true)}>Add expense</Button><Button iconLeading={Umbrella03} onClick={() => setReq(true)}>Request leave</Button></>} />
             <div className="mb-6"><Segmented value={tab} onChange={(v) => setParams({ tab: v })} options={tabs} /></div>
 
             {tab === "summary" && (
@@ -87,10 +87,10 @@ export const LeavePage = () => {
                     </Card>
                     {isManager && (
                         <Card title="Waiting for you">
-                            {leaves.filter((l) => l.status === "Waiting" && l.personId !== CURRENT_USER_ID).length === 0 ? <Empty>No requests.</Empty> : leaves.filter((l) => l.status === "Waiting" && l.personId !== CURRENT_USER_ID).map((l) => (
+                            {leaves.filter((l) => l.status === "Waiting" && l.personId !== CURRENT_USER_ID).length === 0 ? <Empty>No leave requests need your decision. Request leave to add your dates.</Empty> : leaves.filter((l) => l.status === "Waiting" && l.personId !== CURRENT_USER_ID).map((l) => (
                                 <div key={l.id} className="flex items-center gap-3 py-2">
                                     <PersonLine id={l.personId} sub={`${l.type} · ${fmtDate(l.from)} to ${fmtDate(l.to)} · ${l.reason ?? ""}`} />
-                                    <div className="ml-auto flex gap-2"><Button size="sm" color="secondary" onClick={() => setLeaveStatus(l.id, "Declined")}>Decline</Button><Button size="sm" onClick={() => { setLeaveStatus(l.id, "Approved"); setToast("Approved. Time is filled in for them."); }}>Approve</Button></div>
+                                    <div className="ml-auto flex gap-2"><Button size="sm" color="secondary" onClick={() => setLeaveStatus(l.id, "Declined")}>Decline request</Button><Button size="sm" onClick={() => { setLeaveStatus(l.id, "Approved"); setToast("Leave approved. It now appears in Time."); }}>Approve leave</Button></div>
                                 </div>
                             ))}
                         </Card>
@@ -109,7 +109,7 @@ export const LeavePage = () => {
                     <Card title="By category, all your claims">
                         <DonutChart unit=" EUR" centerLabel="Total" centerValue={eur(myExp.reduce((a, x) => a + x.amount * x.rate, 0))} data={EXPENSE_CATEGORIES.map((c, i) => ({ name: c, value: Math.round(myExp.filter((x) => x.category === c).reduce((a, x) => a + x.amount * x.rate, 0)), color: ["var(--color-utility-brand-600)", "var(--color-utility-blue-500)", "var(--color-utility-orange-400)", "var(--color-utility-purple-500)", "var(--color-utility-pink-400)", "var(--color-utility-neutral-400)"][i] })).filter((d) => d.value)} />
                     </Card>
-                    <Card title={`Draft for ${MONTHS[new Date().getMonth()]}`} action={<Button size="sm" isDisabled={!drafts.length} onClick={() => { setExpenseStatus(drafts.map((x) => x.id), "Sent"); setToast("Month sent to Finance"); }}>Submit month</Button>}>
+                    <Card title={`Draft for ${MONTHS[new Date().getMonth()]}`} action={<Button size="sm" isDisabled={!drafts.length} onClick={() => { setExpenseStatus(drafts.map((x) => x.id), "Sent"); setToast("Expenses sent to Finance."); }}>Send expenses</Button>}>
                         <ExpenseTable rows={myExp} />
                     </Card>
                 </div>
@@ -155,7 +155,7 @@ const LeaveRow = ({ l }: { l: Leave }) => (
 
 const ExpenseTable = ({ rows, finance }: { rows: ReturnType<typeof useStore>["expenses"]; finance?: boolean }) => {
     const { setExpenseStatus, setToast } = useStore();
-    if (!rows.length) return <Empty>No expenses.</Empty>;
+    if (!rows.length) return <Empty>No expenses to show. Add an expense with its receipt.</Empty>;
     return (
         <Table aria-label="Expenses" size="sm">
             <Table.Header>
@@ -179,8 +179,8 @@ const ExpenseTable = ({ rows, finance }: { rows: ReturnType<typeof useStore>["ex
                         <Table.Cell className="whitespace-nowrap font-semibold text-primary">{eur(x.amount * x.rate)}{x.currency !== "EUR" && <span className="block text-xs font-normal text-tertiary">rate {x.rate}</span>}</Table.Cell>
                         <Table.Cell><StatusBadge status={x.status} /></Table.Cell>
                         <Table.Cell className="text-right">
-                            {finance && x.status === "Sent" && <Button size="sm" onClick={() => { setExpenseStatus([x.id], "Approved"); setToast("Approved"); }}>Approve</Button>}
-                            {finance && x.status === "Approved" && <Button size="sm" color="secondary" onClick={() => { setExpenseStatus([x.id], "Paid"); setToast("Marked paid"); }}>Mark paid</Button>}
+                            {finance && x.status === "Sent" && <Button size="sm" onClick={() => { setExpenseStatus([x.id], "Approved"); setToast("Expense approved."); }}>Approve expense</Button>}
+                            {finance && x.status === "Approved" && <Button size="sm" color="secondary" onClick={() => { setExpenseStatus([x.id], "Paid"); setToast("Expense marked as paid."); }}>Mark as paid</Button>}
                         </Table.Cell>
                     </Table.Row>
                 )}
@@ -212,8 +212,8 @@ const LeaveModal = ({ isOpen, onClose, from: initFrom }: { isOpen: boolean; onCl
                         {clash.length > 0 && <p className="rounded-lg bg-warning-primary p-3 text-sm text-warning-primary">Heads up: {clash.map((t) => t.title).join(", ")} is due in this period. Nothing is blocked.</p>}
                     </div>
                     <div className="flex justify-end gap-2 border-t border-secondary px-6 py-4">
-                        <Button color="secondary" onClick={onClose}>Cancel</Button>
-                        <Button onClick={() => { addLeave({ type, from, to, reason: reason || undefined }); setToast(type === "Sick day" ? "Sick day recorded. Get well soon." : "Request sent"); onClose(); }}>Send request</Button>
+                        <Button color="secondary" onClick={onClose}>Cancel request</Button>
+                        <Button onClick={() => { addLeave({ type, from, to, reason: reason || undefined }); setToast(type === "Sick day" ? "Sick day recorded." : "Leave request sent."); onClose(); }}>Send request</Button>
                     </div>
                 </Dialog>
             </Modal>
@@ -253,8 +253,8 @@ const ExpenseModal = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => voi
                         </label>
                     </div>
                     <div className="flex justify-end gap-2 border-t border-secondary px-6 py-4">
-                        <Button color="secondary" onClick={onClose}>Cancel</Button>
-                        <Button isDisabled={!amount || !receipt || !desc} onClick={() => { addExpense({ date: toKey(new Date()), amount: Number(amount), currency, rate, category, projectId, description: desc, receipt: receipt! }); setToast("Added to this month's draft"); setAmount(""); setDesc(""); setReceipt(null); onClose(); }}>Add to draft</Button>
+                        <Button color="secondary" onClick={onClose}>Cancel expense</Button>
+                        <Button isDisabled={!amount || !receipt || !desc} onClick={() => { addExpense({ date: toKey(new Date()), amount: Number(amount), currency, rate, category, projectId, description: desc, receipt: receipt! }); setToast("Expense added to this month’s draft."); setAmount(""); setDesc(""); setReceipt(null); onClose(); }}>Add expense</Button>
                     </div>
                 </Dialog>
             </Modal>

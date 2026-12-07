@@ -101,12 +101,13 @@ export const StatusBadge = ({ status }: { status: string }) => {
     );
 };
 
-export const Segmented = <T extends string>({ value, options, onChange, size = "md" }: { value: T; options: { id: T; label: ReactNode }[]; onChange: (v: T) => void; size?: "sm" | "md" }) => (
+export const Segmented = <T extends string>({ value, options, onChange, size = "md" }: { value: T; options: { id: T; label: ReactNode; title?: string }[]; onChange: (v: T) => void; size?: "sm" | "md" }) => (
     <div className="inline-flex rounded-lg bg-secondary_alt p-1 ring-1 ring-secondary ring-inset">
         {options.map((o) => (
             <button
                 key={o.id}
                 type="button"
+                title={o.title}
                 onClick={() => onChange(o.id)}
                 className={cx(
                     "rounded-md font-semibold whitespace-nowrap transition",

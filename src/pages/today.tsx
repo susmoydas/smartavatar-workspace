@@ -114,7 +114,7 @@ export const TodayPage = () => {
             {monthOpen && (
                 <Link to="/time?tab=month" className="flex items-center gap-3 rounded-xl bg-warning-primary p-4 ring-1 ring-inset ring-[#FEDF89]">
                     <FeaturedIcon icon={ClockStopwatch} color="warning" theme="light" size="sm" />
-                    <span className="flex-1 text-sm font-semibold text-warning-primary">Last month is not confirmed yet. Confirm it in Time, Month.</span>
+                    <span className="flex-1 text-sm font-semibold text-warning-primary">Confirm last month’s hours in Time → Month.</span>
                     <ArrowRight className="size-4 text-fg-warning-primary" />
                 </Link>
             )}
@@ -128,14 +128,14 @@ export const TodayPage = () => {
                             <p className="text-sm font-medium text-brand-secondary">{logMode ? "End of the day" : nowTask?.status === "In progress" ? "Continue where you left off" : "Start here"}</p>
                             <p className="mt-0.5 truncate text-lg font-semibold text-primary">{logMode ? "You have not logged hours today" : nowTask?.title ?? "Nothing to start"}</p>
                             <p className="mt-0.5 truncate text-sm text-tertiary">
-                                {logMode ? "Pick the task, tap the hours. It takes a minute." : nowTask ? `${projectById(nowTask.projectId)?.name} · due ${fmtDate(nowTask.due)}, 17:00 NL` : "Ask your project manager to add you to a project."}
+                                {logMode ? "Choose a task and log the hours you worked." : nowTask ? `${projectById(nowTask.projectId)?.name} · due ${fmtDate(nowTask.due)}, 17:00 NL` : "Ask your project manager to add you to a project."}
                             </p>
                         </div>
                         {logMode ? (
                             <Button size="lg" iconLeading={ClockStopwatch} onClick={() => setLog(true)}>Log hours</Button>
                         ) : nowTask && (
                             <div className="flex gap-3">
-                                <Button size="lg" color="secondary" onClick={() => nav(`/tasks?open=${nowTask.id}`)}>Details</Button>
+                                <Button size="lg" color="secondary" onClick={() => nav(`/tasks?open=${nowTask.id}`)}>Open task</Button>
                                 {nowTask.status === "To do" && <Button size="lg" iconLeading={PlayCircle} onClick={() => startTask(nowTask.id)}>Start task</Button>}
                             </div>
                         )}
@@ -143,7 +143,7 @@ export const TodayPage = () => {
 
                     {/* 2. Needs you: reviews, changes, blocked, decisions */}
                     {attention.length > 0 && (
-                        <div id="needs-you" className="scroll-mt-24"><Card title={<SectionTitle title="Needs you" desc="Reviews, changes and decisions waiting on you. Click a row to open it." badge={attention.length} />} padded={false}>
+                        <div id="needs-you" className="scroll-mt-24"><Card title={<SectionTitle title="Needs you" desc="Reviews, changes and decisions waiting on you." badge={attention.length} />} padded={false}>
                             <ul className="divide-y divide-secondary">
                                 {attention.map((a) => (
                                     <li key={a.key}>
@@ -164,7 +164,7 @@ export const TodayPage = () => {
                     {/* 3. My tasks, split by when they are due */}
                     <div className="rounded-xl bg-primary shadow-xs ring-1 ring-secondary ring-inset">
                         <div className="flex items-center gap-3 px-5 pt-5">
-                            <div className="flex-1"><SectionTitle title="My tasks" desc="Tasks you do or approve, grouped by when they are due." /></div>
+                            <div className="flex-1"><SectionTitle title="My tasks" desc="Tasks you do or approve, grouped by due date." /></div>
                             <Button size="sm" color="link-color" href="/tasks">All tasks</Button>
                         </div>
                         <Tabs selectedKey={activeTab} onSelectionChange={(k) => setTab(String(k))} className="mt-3">
@@ -178,7 +178,7 @@ export const TodayPage = () => {
                             <div className="px-5 py-10 text-center">
                                 <FeaturedIcon icon={CheckCircle} color="success" theme="light" size="md" className="mx-auto" />
                                 <p className="mt-3 text-sm font-semibold text-primary">Nothing here</p>
-                                <p className="text-sm text-tertiary">No tasks {activeTab === "late" ? "are late" : `due ${tabsDef.find((x) => x.id === activeTab)!.label.toLowerCase()}`}.</p>
+                                <p className="text-sm text-tertiary">{activeTab === "late" ? "No late tasks." : activeTab === "today" ? "Nothing due today." : `No tasks due ${tabsDef.find((x) => x.id === activeTab)!.label.toLowerCase()}.`}</p>
                             </div>
                         ) : (
                             <ul className="divide-y divide-secondary">
@@ -204,7 +204,7 @@ export const TodayPage = () => {
                 {/* Side column: my week, meetings, the other office, who is away */}
                 <div className="flex min-w-0 flex-col gap-6">
                     <Card title={<SectionTitle title="Meetings today" desc="Times shown for both offices." />}>
-                        {meetings.length === 0 ? <Empty>No meetings today.</Empty> : (
+                        {meetings.length === 0 ? <Empty>No meetings today. Check Calendar for upcoming dates.</Empty> : (
                             <ul className="flex flex-col gap-3">
                                 {meetings.map((m) => (
                                     <li key={m.id} className="flex items-center gap-3">
@@ -219,8 +219,8 @@ export const TodayPage = () => {
                         )}
                     </Card>
 
-                    <Card title={<SectionTitle title="Handover from the team" desc="Yesterday’s end-of-day notes from colleagues." />}>
-                        {latestHandovers.length === 0 ? <Empty>No handover notes yet.</Empty> : (
+                    <Card title={<SectionTitle title="Handover from the team" desc="Yesterday’s notes from colleagues." />}>
+                        {latestHandovers.length === 0 ? <Empty>No handover notes yet. Send one from Time → Day.</Empty> : (
                             <ul className="flex flex-col gap-4">
                                 {latestHandovers.map((h) => {
                                     const p = personById(h.by);
@@ -230,8 +230,8 @@ export const TodayPage = () => {
                                             <div className="min-w-0 flex-1 text-sm">
                                                 <p className="flex items-center gap-1.5"><span className="truncate font-semibold text-primary">{p?.name}</span><Badge size="sm" color={p?.country === "Bangladesh" ? "success" : "blue"}>{p?.country === "Bangladesh" ? "BD" : "NL"}</Badge></p>
                                                 {h.done && <p className="mt-0.5 text-secondary">{h.done}</p>}
-                                                {h.blocked && <p className="mt-0.5 text-warning-primary">Stuck: {h.blocked}</p>}
-                                                {h.question && <p className="mt-0.5 font-medium text-brand-secondary">Asks: {h.question}</p>}
+                                                {h.blocked && <p className="mt-0.5 text-warning-primary">Blocked: {h.blocked}</p>}
+                                                {h.question && <p className="mt-0.5 font-medium text-brand-secondary">Question: {h.question}</p>}
                                             </div>
                                         </li>
                                     );
@@ -240,8 +240,8 @@ export const TodayPage = () => {
                         )}
                     </Card>
 
-                    <Card title={<SectionTitle title="Away this week" desc="Plan around who is on leave." />}>
-                        {away.length === 0 ? <Empty>Everyone is in.</Empty> : (
+                    <Card title={<SectionTitle title="Away this week" desc="Approved leave this week." />}>
+                        {away.length === 0 ? <Empty>No one is away this week. Check Calendar to plan future dates.</Empty> : (
                             <ul className="flex flex-col gap-3">
                                 {away.map((l) => (
                                     <li key={l.id} className="flex items-center gap-3">

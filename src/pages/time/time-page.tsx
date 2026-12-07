@@ -50,7 +50,7 @@ export const TimePage = () => {
     const current: Tab = ["day", "week", "month", "workload", "report"].includes(tab) ? tab : "day";
     return (
         <>
-            <PageHeader title="Time" subtitle="Pick the day, tap the time next to what you worked on. Done." />
+            <PageHeader title="Time" />
             <div className="mb-8 overflow-x-auto">
                 <Segmented
                     value={current}

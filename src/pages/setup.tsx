@@ -1,4 +1,4 @@
-// First-run setup for the admin. One question per screen, in order, like Linear or Notion onboarding.
+// First-run setup for the admin. One question per screen.
 import { useState } from "react";
 import { ArrowLeft, ArrowRight, Check, File04, Plus, Trash01, Users01 } from "@/icons";
 import { useNavigate } from "react-router";
@@ -39,7 +39,7 @@ export const SetupPage = () => {
 
     return (
         <AuthLayout steps={STEP_INFO} current={step}>
-            <div className="mb-6 flex items-center"><span className="text-sm font-semibold text-brand-secondary">Step {step + 1} of {STEPS.length}</span><Button size="sm" color="link-gray" className="ml-auto" onClick={done}>Skip for now</Button></div>
+            <div className="mb-6 flex items-center"><span className="text-sm font-semibold text-brand-secondary">Step {step + 1} of {STEPS.length}</span><Button size="sm" color="link-gray" className="ml-auto" onClick={done}>Skip setup</Button></div>
 
                 {step === 0 && (
                     <>
@@ -75,7 +75,7 @@ export const SetupPage = () => {
                                             {(it) => <Select.Item id={it.id} label={it.label} />}
                                         </Select>
                                     </div>
-                                    <button type="button" aria-label="Remove" onClick={() => setTeam(team.filter((_, j) => j !== i))} className="rounded-md p-2 text-fg-quaternary hover:bg-primary_hover">
+                                    <button type="button" aria-label="Remove person" onClick={() => setTeam(team.filter((_, j) => j !== i))} className="rounded-md p-2 text-fg-quaternary hover:bg-primary_hover">
                                         <Trash01 className="size-4" />
                                     </button>
                                 </div>
@@ -158,7 +158,7 @@ export const SetupPage = () => {
                 <div className="mt-10 flex items-center gap-3">
                     {step > 0 && step < STEPS.length - 1 && (
                         <Button color="secondary" size="lg" iconLeading={ArrowLeft} onClick={back}>
-                            Back
+                            Go back
                         </Button>
                     )}
                     <div className="ml-auto">

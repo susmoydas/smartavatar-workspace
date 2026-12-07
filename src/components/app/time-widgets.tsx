@@ -79,7 +79,7 @@ export const TaskPicker = ({ isOpen, onClose, onPick, title = "What are you work
                     <div className="p-5">
                         <div className="mb-3 flex items-center">
                             <h2 className="text-lg font-semibold text-primary">{title}</h2>
-                            <button type="button" onClick={onClose} className="ml-auto rounded-md p-1 text-fg-quaternary hover:bg-primary_hover" aria-label="Close">
+                            <button type="button" onClick={onClose} className="ml-auto rounded-md p-1 text-fg-quaternary hover:bg-primary_hover" aria-label="Close time entry">
                                 <XClose className="size-5" />
                             </button>
                         </div>
@@ -133,7 +133,7 @@ export const TimerPill = () => {
                     <button type="button" onClick={() => setOpen(true)} className="rounded-full p-1.5 text-fg-quaternary hover:bg-primary_hover" aria-label="Switch task" title="Switch task">
                         <SwitchHorizontal01 className="size-4" />
                     </button>
-                    <button type="button" onClick={stopTimer} className="rounded-full p-1.5 text-fg-quaternary hover:bg-primary_hover" aria-label="Pause" title="Pause">
+                    <button type="button" onClick={stopTimer} className="rounded-full p-1.5 text-fg-quaternary hover:bg-primary_hover" aria-label="Pause timer" title="Pause timer">
                         <PauseCircle className="size-4" />
                     </button>
                 </div>
@@ -210,11 +210,11 @@ export const ConfirmDayModal = ({ isOpen, onClose, date }: { isOpen: boolean; on
                                                 </span>
                                             </button>
                                             <div className="flex items-center rounded-lg bg-primary ring-1 ring-secondary ring-inset">
-                                                <button type="button" className="px-2.5 py-1.5 text-fg-quaternary hover:text-fg-secondary" onClick={() => set(l.key, { minutes: Math.max(0, l.minutes - 30) })} aria-label="Less">
+                                                <button type="button" className="px-2.5 py-1.5 text-fg-quaternary hover:text-fg-secondary" onClick={() => set(l.key, { minutes: Math.max(0, l.minutes - 30) })} aria-label="Subtract 30 minutes">
                                                     −
                                                 </button>
                                                 <span className="min-w-14 text-center text-sm font-semibold text-primary tabular-nums">{fmtMin(l.minutes)}</span>
-                                                <button type="button" className="px-2.5 py-1.5 text-fg-quaternary hover:text-fg-secondary" onClick={() => set(l.key, { minutes: l.minutes + 30 })} aria-label="More">
+                                                <button type="button" className="px-2.5 py-1.5 text-fg-quaternary hover:text-fg-secondary" onClick={() => set(l.key, { minutes: l.minutes + 30 })} aria-label="Add 30 minutes">
                                                     +
                                                 </button>
                                             </div>

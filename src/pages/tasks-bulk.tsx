@@ -80,14 +80,14 @@ export const BulkList = ({ tasks, onOpen }: { tasks: Task[]; onOpen: (id: string
                             {(i) => <Select.Item id={i.id} label={i.label} />}
                         </Select>
                     </div>
-                    <Button size="sm" iconLeading={Check} isDisabled={!value} onClick={apply}>Apply</Button>
+                    <Button size="sm" iconLeading={Check} isDisabled={!value} onClick={apply}>Apply change</Button>
                     <button type="button" className="ml-auto rounded-md p-1.5 hover:bg-white/10" aria-label="Clear selection" onClick={() => setSel([])}><XClose className="size-4" /></button>
                 </div>
             )}
             {result && (
                 <div className="flex items-start gap-3 rounded-xl bg-warning-primary p-4 text-sm text-warning-primary ring-1 ring-inset ring-[#FEDF89]">
                     <span className="flex-1">{result}</span>
-                    <button type="button" aria-label="Close" onClick={() => setResult(null)}><XClose className="size-4" /></button>
+                    <button type="button" aria-label="Close message" onClick={() => setResult(null)}><XClose className="size-4" /></button>
                 </div>
             )}
             <TableCard.Root>
@@ -205,7 +205,7 @@ export const TemplatesModal = ({ isOpen, onClose, canEu }: { isOpen: boolean; on
                         )}
                     </div>
                     <div className="flex justify-end gap-2 border-t border-secondary px-6 py-4">
-                        <Button color="secondary" onClick={onClose}>Cancel</Button>
+                        <Button color="secondary" onClick={onClose}>Cancel creation</Button>
                         <Button isDisabled={mode === "template" ? !fits : titles.length === 0} onClick={create}>
                             Create {mode === "template" ? template.tasks.length : titles.length} tasks
                         </Button>

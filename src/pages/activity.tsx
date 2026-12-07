@@ -4,7 +4,7 @@ import { ACTIVITY, personById } from "@/data/mock";
 
 export const ActivityPage = () => (
     <>
-        <PageHeader title="Activity" subtitle="What changed across the projects you can open." />
+        <PageHeader title="Activity" />
         <Card>
             <ol className="flex flex-col divide-y divide-secondary">
                 {ACTIVITY.map((a, i) => (

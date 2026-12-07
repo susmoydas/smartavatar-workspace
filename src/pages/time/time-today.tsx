@@ -153,7 +153,7 @@ export const TimeToday = () => {
                     )}
                 </section>
 
-                {/* 3. Side: the day at a glance, meetings, handover */}
+                {/* 3. Day summary, meetings and handover */}
                 <div className="flex min-w-0 flex-col gap-6">
                     <Card>
                         <p className="text-sm font-medium text-tertiary">{day === todayKey ? "Today" : dayName(d)}, {fmtDate(d)}</p>
@@ -184,7 +184,7 @@ export const TimeToday = () => {
                                                 <p className="text-xs text-tertiary">{m.start} · {fmtMin(m.minutes)}</p>
                                             </div>
                                             {added ? <Badge size="sm" color="success">Added</Badge> : (
-                                                <Button size="sm" color="secondary" isDisabled={locked} onClick={() => { addEntry({ date: day, projectId: m.projectId, category: m.projectId === INTERNAL_ID ? "Internal meetings" : undefined, minutes: m.minutes, start: m.start, note: `meeting:${m.id}`, source: "calendar" }); setToast(`${m.title} added`); }}>Add</Button>
+                                                <Button size="sm" color="secondary" isDisabled={locked} onClick={() => { addEntry({ date: day, projectId: m.projectId, category: m.projectId === INTERNAL_ID ? "Internal meetings" : undefined, minutes: m.minutes, start: m.start, note: `meeting:${m.id}`, source: "calendar" }); setToast(`${m.title} added to Time.`); }}>Add to Time</Button>
                                             )}
                                         </li>
                                     );
@@ -218,7 +218,7 @@ const HandoverCard = ({ day }: { day: string }) => {
                 <div className="flex items-center gap-3">
                     <Badge size="md" color="success">Handover sent</Badge>
                     <p className="flex-1 truncate text-sm text-tertiary">{mine.done || mine.doing}</p>
-                    <Button size="sm" color="link-gray" onClick={() => setOpen(true)}>Edit</Button>
+                    <Button size="sm" color="link-gray" onClick={() => setOpen(true)}>Edit handover</Button>
                 </div>
             </Card>
         );

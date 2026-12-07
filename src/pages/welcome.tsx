@@ -47,7 +47,7 @@ export const WelcomePage = () => {
                     <div className="text-center">
                         <div className="mx-auto w-fit"><PersonAvatar person={me} size="lg" /></div>
                         <h1 className="mt-6 text-display-sm font-semibold text-primary">Welcome, {me.name.split(" ")[0]}</h1>
-                        <p className="mt-3 text-lg text-tertiary">This is where you find your tasks, and where your hours are kept for you. Let’s set you up. It takes one minute.</p>
+                        <p className="mt-3 text-lg text-tertiary">Your tasks and time records live here. Review your profile and time setup.</p>
                         <label className="mx-auto mt-8 flex max-w-sm cursor-pointer items-start gap-3 rounded-xl p-4 text-left ring-1 ring-secondary ring-inset">
                             <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} className="mt-0.5 size-4 accent-[var(--color-bg-brand-solid)]" />
                             <span className="text-sm text-secondary">I accept the terms and the privacy notice. Only what the Workspace needs is stored.</span>
@@ -72,7 +72,7 @@ export const WelcomePage = () => {
                 {step === 2 && (
                     <>
                         <h1 className="text-display-xs font-semibold text-primary">How hours work</h1>
-                        <p className="mt-2 text-md text-tertiary">Three things to know, that’s all.</p>
+                        <p className="mt-2 text-md text-tertiary">Log hours each day, add meeting suggestions and confirm your month.</p>
                         <ol className="mt-8 flex flex-col gap-4">
                             {[
                                 { icon: PlayCircle, t: "Log hours each day", d: "Pick the task, type the hours in 30-minute steps. Log hours is always in the top bar." },
@@ -112,7 +112,7 @@ export const WelcomePage = () => {
                 )}
 
                 <div className="mt-10 flex items-center gap-3">
-                    {step > 0 && <Button color="secondary" size="lg" iconLeading={ArrowLeft} onClick={() => setStep(step - 1)}>Back</Button>}
+                    {step > 0 && <Button color="secondary" size="lg" iconLeading={ArrowLeft} onClick={() => setStep(step - 1)}>Go back</Button>}
                     <div className="ml-auto flex gap-2">
                         {step < 3 ? (
                             <Button size="lg" iconTrailing={ArrowRight} isDisabled={step === 0 && !accepted} onClick={() => setStep(step + 1)}>
@@ -120,7 +120,7 @@ export const WelcomePage = () => {
                             </Button>
                         ) : (
                             <>
-                                <Button color="link-gray" onClick={() => finish(false)}>Later</Button>
+                                <Button color="link-gray" onClick={() => finish(false)}>Do this later</Button>
                                 <Button size="lg" iconLeading={PlayCircle} isDisabled={!pick} onClick={() => finish(true)}>Start working</Button>
                             </>
                         )}

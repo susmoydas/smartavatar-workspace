@@ -62,19 +62,19 @@ export const TimeTeam = () => {
         if (r.rec.status === "Confirmed" && role === "admin")
             return (
                 <Button size="sm" onClick={() => { setMonth(r.p.id, mm.key, { status: "Approved", approvedBy: CURRENT_USER_ID, approvedAt: todayKey }); setToast(`${r.p.name}'s month approved`); }}>
-                    Approve
+                    Approve month
                 </Button>
             );
         if (r.rec.status === "Sent")
             return (
                 <Button size="sm" onClick={() => { setMonth(r.p.id, mm.key, { status: "Confirmed", confirmedBy: CURRENT_USER_ID, confirmedAt: todayKey }); setToast(`${r.p.name}'s month confirmed`); }}>
-                    Confirm
+                    Confirm month
                 </Button>
             );
         if (r.missing > 0 || r.rec.status === "Open")
             return (
                 <Button size="sm" color="secondary" iconLeading={Mail01} onClick={() => setToast(`Time inquiry sent to ${r.p.name}`)}>
-                    Ask
+                    Ask about hours
                 </Button>
             );
         return <span className="text-xs text-tertiary">{r.rec.status === "Approved" ? "Approved" : "Waiting for admin"}</span>;
@@ -87,8 +87,8 @@ export const TimeTeam = () => {
                 <div className="ml-auto flex items-center gap-3">
                     <span className="text-sm text-tertiary">Group by</span>
                     <Segmented value={group} onChange={setGroup} options={[{ id: "office", label: "Office" }, { id: "team", label: "Team" }, { id: "project", label: "Project" }]} />
-                    <Button size="sm" color="secondary" iconLeading={Download01} onClick={() => setToast("Exported for the accountant (Excel, all people)")}>
-                        Export
+                    <Button size="sm" color="secondary" iconLeading={Download01} onClick={() => setToast("Team hours exported as Excel.")}>
+                        Export team hours
                     </Button>
                     {role === "admin" && waiting > 0 && (
                         <Button

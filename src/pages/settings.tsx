@@ -44,7 +44,7 @@ export const SettingsPage = () => {
                         <Select label="Theme" selectedKey={theme} onSelectionChange={(k) => { setTheme(k as "light"); setSettings({ theme: k as "light" }); }} items={[{ id: "light", label: "Light" }, { id: "dark", label: "Dark" }, { id: "system", label: "Match system" }]}>
                             {(i) => <Select.Item id={i.id} label={i.label} />}
                         </Select>
-                        <div className="mt-4 flex gap-2"><Button color="secondary" onClick={() => setToast("The tour starts on Today")}>Replay the tour</Button><Button color="secondary" onClick={reset}>Reset demo data</Button></div>
+                        <div className="mt-4 flex gap-2"><Button color="secondary" onClick={() => setToast("The tour starts on Today.")}>Replay the tour</Button><Button color="secondary" onClick={reset}>Reset demo data</Button></div>
                     </Card>
                 </div>
             )}
@@ -75,7 +75,7 @@ export const SettingsPage = () => {
                 <Card title="Your connections">
                     <ul className="divide-y divide-secondary text-sm">
                         {[["Microsoft 365 (company)", "Set up by admins", true], ["Outlook calendar", "Two-way sync", true], ["Teams", "Meetings and notifications", true], ["Google Drive", "Link files", false]].map(([n, d, on]) => (
-                            <li key={n as string} className="flex items-center gap-3 py-3"><span className={`size-2.5 rounded-full ${on ? "bg-success-solid" : "bg-quaternary"}`} /><span className="font-medium text-primary">{n}</span><span className="text-tertiary">{d}</span><span className="ml-auto">{on ? <span className="text-xs text-tertiary">Connected</span> : <Button size="sm" color="secondary" onClick={() => setToast("Google connection needs the backend")}>Connect</Button>}</span></li>
+                            <li key={n as string} className="flex items-center gap-3 py-3"><span className={`size-2.5 rounded-full ${on ? "bg-success-solid" : "bg-quaternary"}`} /><span className="font-medium text-primary">{n}</span><span className="text-tertiary">{d}</span><span className="ml-auto">{on ? <span className="text-xs text-tertiary">Connected</span> : <Button size="sm" color="secondary" onClick={() => setToast("Google Drive is not connected in this preview.")}>Connect Google Drive</Button>}</span></li>
                         ))}
                     </ul>
                     <p className="mt-3 text-xs text-tertiary">A demo or expired connection is never shown as connected.</p>
@@ -110,7 +110,7 @@ export const SettingsPage = () => {
 
 export const SupportPage = () => (
     <>
-        <PageHeader title="Support" subtitle="The Bangladesh team answers support requests." />
+        <PageHeader title="Support" subtitle="The Bangladesh team handles support requests." />
         <div className="grid gap-6 md:grid-cols-2">
             <Card title="Contact"><p className="text-sm text-secondary">Write to Info@SmartAvatar.nl. Add the error reference (SA-YYMMDD-XXXX) if you have one.</p><Button className="mt-4" color="secondary" iconLeading={Mail01} href="mailto:Info@SmartAvatar.nl">Email support</Button></Card>
             <Card title="Service status"><p className="flex items-center gap-2 text-sm text-secondary"><span className="size-2.5 rounded-full bg-success-solid" /> All systems working</p></Card>

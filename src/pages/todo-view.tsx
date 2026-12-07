@@ -72,10 +72,10 @@ export const TodoView = ({ onOpen }: { onOpen: (id: string) => void }) => {
     const complete = (t: Task) => {
         if (t.accountable === CURRENT_USER_ID) {
             updateTask(t.id, { status: "Done" }, `Status ${t.status} → Done`);
-            setToast("Done. Nice work.");
+            setToast(`${t.title} marked done.`);
         } else {
             updateTask(t.id, { status: "Responsible sign-off", approvals: [...(t.approvals ?? []), CURRENT_USER_ID] }, "Marked ready for sign-off");
-            setToast(`Sent to the Accountable person to sign off`);
+            setToast(`Sent ${t.title} to the Accountable person for sign-off.`);
         }
     };
 
@@ -153,7 +153,7 @@ export const TodoView = ({ onOpen }: { onOpen: (id: string) => void }) => {
                                         <li key={t.id} className="group flex items-start gap-3 border-b border-secondary py-3">
                                             <button
                                                 type="button"
-                                                aria-label="Complete"
+                                                aria-label={`Mark ${t.title} done`}
                                                 disabled={t.status === "Done"}
                                                 onClick={() => complete(t)}
                                                 className={cx("mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full ring-2 ring-inset transition", t.status === "Done" ? "bg-success-solid ring-transparent" : `${PRIORITY_RING[t.priority]} hover:bg-secondary`)}
@@ -185,7 +185,7 @@ export const TodoView = ({ onOpen }: { onOpen: (id: string) => void }) => {
                                                 ))}
                                         </li>
                                     ))}
-                                    {list.length === 0 && <li className="py-3 text-sm text-quaternary">Nothing planned</li>}
+                                    {list.length === 0 && <li className="py-3 text-sm text-quaternary">No tasks due in this group. Press N to assign one.</li>}
                                 </ul>
                             </section>
                         ),

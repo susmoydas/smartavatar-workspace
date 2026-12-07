@@ -67,11 +67,11 @@ export const TimeMonth = () => {
                     {rec.status === "Open" ? (ended ? "Not sent" : "In progress") : rec.status}
                 </Badge>
                 <div className="ml-auto flex gap-2">
-                    <Button size="sm" color="secondary" iconLeading={Download01} onClick={() => setToast("Timesheet exported (Horizon Europe layout, PDF and Excel)")}>
-                        Timesheet
+                    <Button size="sm" color="secondary" iconLeading={Download01} onClick={() => setToast("Timesheet exported as PDF and Excel.")}>
+                        Export timesheet
                     </Button>
                     {rec.status === "Sent" && (
-                        <Button size="sm" color="secondary" onClick={() => { setMonth(CURRENT_USER_ID, monthKey, { status: "Open", sentAt: undefined }); setToast("Withdrawn. You can edit your hours again."); }}>Withdraw</Button>
+                        <Button size="sm" color="secondary" onClick={() => { setMonth(CURRENT_USER_ID, monthKey, { status: "Open", sentAt: undefined }); setToast("Month withdrawn. You can edit your hours again."); }}>Withdraw month</Button>
                     )}
                     {rec.status === "Open" && (
                         <Button

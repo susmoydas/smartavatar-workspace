@@ -143,10 +143,10 @@ export const NewProjectPage = () => {
             )}
 
             <div className="mt-10 flex items-center gap-3">
-                {step > 0 && <Button color="secondary" size="lg" iconLeading={ArrowLeft} onClick={() => setStep(step - 1)}>Back</Button>}
+                {step > 0 && <Button color="secondary" size="lg" iconLeading={ArrowLeft} onClick={() => setStep(step - 1)}>Go back</Button>}
                 <div className="ml-auto">
                     {step < STEPS.length - 1 ? (
-                        <Button size="lg" iconTrailing={ArrowRight} isDisabled={!canNext} onClick={() => setStep(step + 1)}>Continue</Button>
+                        <Button size="lg" iconTrailing={ArrowRight} isDisabled={!canNext} onClick={() => setStep(step + 1)}>Continue setup</Button>
                     ) : (
                         <Button size="lg" iconLeading={Check} onClick={create}>Create project</Button>
                     )}
